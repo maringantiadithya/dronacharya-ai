@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -31,8 +32,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { generateStoriesFromLessonNotes } from '@/ai/flows/generate-stories-from-lesson-notes';
-import { generateAudioFromText } from '@/ai/flows/generate-audio-from-text';
+import { generateStoriesFromLessonNotes, type GenerateStoriesOutput } from '@/ai/flows/generate-stories-from-lesson-notes';
 import { BookText, Sparkles, Volume2, Loader2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -42,16 +42,11 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
-type StoryResult = {
-    story: string;
-    imageDataUri?: string;
-    audioDataUri?: string;
-}
+
 
 export default function StoryGeneratorPage() {
-  const [result, setResult] = useState<StoryResult | null>(null);
+  const [result, setResult] = useState<GenerateStoriesOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isNarrating, setIsNarrating] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -80,23 +75,6 @@ export default function StoryGeneratorPage() {
     }
   };
 
-  const handleNarrate = async () => {
-      if(!result?.story) return;
-      setIsNarrating(true);
-      try {
-          const audioResult = await generateAudioFromText(result.story);
-          setResult((prev) => prev ? { ...prev, audioDataUri: audioResult.audioDataUri } : null);
-      } catch (error) {
-          console.error(error);
-          toast({
-              variant: 'destructive',
-              title: 'Error',
-              description: 'Failed to generate audio. Please try again.',
-          });
-      } finally {
-          setIsNarrating(false);
-      }
-  }
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -176,12 +154,6 @@ export default function StoryGeneratorPage() {
                         Here is the story generated from your lesson notes.
                     </CardDescription>
                 </div>
-                {result && !result.audioDataUri && (
-                    <Button onClick={handleNarrate} disabled={isNarrating} variant="outline" size="sm">
-                        {isNarrating ? <Loader2 className="mr-2 size-4 animate-spin"/> : <Volume2 className="mr-2 size-4" />}
-                        Read Aloud
-                    </Button>
-                )}
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[400px] w-full rounded-md border p-4">

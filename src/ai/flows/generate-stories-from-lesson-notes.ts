@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A lesson notes to story AI agent.
@@ -9,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { generateAudioFromText, type GenerateAudioFromTextOutput } from './generate-audio-from-text';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -23,6 +25,7 @@ export type GenerateStoriesInput = z.infer<typeof GenerateStoriesInputSchema>;
 const GenerateStoriesOutputSchema = z.object({
   story: z.string().describe('The generated story.'),
   imageDataUri: z.string().optional().describe('The data URI of the generated image for the story.'),
+  audioDataUri: z.string().optional().describe('The data URI of the generated audio for the story.'),
 });
 export type GenerateStoriesOutput = z.infer<typeof GenerateStoriesOutputSchema>;
 
@@ -64,19 +67,33 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     const { story, imagePrompt } = output;
 
+    let imagePromise: Promise<{ media: any; } | null> = Promise.resolve(null);
+    let audioPromise: Promise<GenerateAudioFromTextOutput | null> = Promise.resolve(null);
+
     try {
-        const {media} = await ai.generate({
+        imagePromise = ai.generate({
           model: 'googleai/gemini-2.0-flash-preview-image-generation',
           prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
           config: {
             responseModalities: ['TEXT', 'IMAGE'],
           },
         });
-        return { story, imageDataUri: media.url };
     } catch (e) {
         console.error("Image generation failed", e);
-        // Fail gracefully, just return the story
-        return { story };
     }
+    
+    try {
+        audioPromise = generateAudioFromText(story);
+    } catch(e) {
+        console.error("Audio generation failed", e);
+    }
+
+    const [imageResult, audioResult] = await Promise.all([imagePromise, audioPromise]);
+
+    return {
+        story,
+        imageDataUri: imageResult?.media.url,
+        audioDataUri: audioResult?.audioDataUri,
+    };
   }
 );
