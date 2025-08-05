@@ -106,7 +106,7 @@ export default function WhiteboardPage() {
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.strokeStyle = 'black';
-      context.lineWidth = 4;
+      context.lineWidth = 2;
       context.lineCap = 'round';
       context.lineJoin = 'round';
     }
@@ -125,8 +125,8 @@ export default function WhiteboardPage() {
             return { x: 0, y: 0 };
         }
         return {
-            x: (clientX - rect.left) * (canvas.width / rect.width),
-            y: (clientY - rect.top) * (canvas.height / rect.height),
+            x: clientX - rect.left,
+            y: clientY - rect.top,
         };
     };
 
@@ -157,19 +157,17 @@ export default function WhiteboardPage() {
     const resizeObserver = new ResizeObserver(entries => {
         if (!entries || entries.length === 0) return;
         if(canvas && canvas.parentElement) {
-            const dpr = window.devicePixelRatio || 1;
             const currentDrawing = getCanvasContext()?.getImageData(0, 0, canvas.width, canvas.height);
             
-            canvas.width = canvas.parentElement.offsetWidth * dpr;
-            canvas.height = canvas.parentElement.offsetHeight * dpr;
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
 
             const ctx = getCanvasContext();
             if(ctx) {
-                ctx.scale(dpr, dpr);
                 ctx.fillStyle = 'white';
                 ctx.fillRect(0, 0, canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
                 ctx.strokeStyle = 'black';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 2;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
 
@@ -535,12 +533,10 @@ export default function WhiteboardPage() {
                                     <Cell key={entry.status} fill={ENGAGEMENT_COLORS[entry.status]} />
                                     ))}
                                 </Pie>
+                                <ChartLegend content={<ChartLegendContent />} />
                                 </PieChart>
                             </ChartContainer>
                             </CardContent>
-                            <CardFooter className='flex-col items-start gap-2 text-sm'>
-                                <ChartLegend content={<ChartLegendContent />} />
-                            </CardFooter>
                         </Card>
                     </CardContent>
                  </Card>
@@ -550,5 +546,3 @@ export default function WhiteboardPage() {
     </div>
   );
 }
-
-    
