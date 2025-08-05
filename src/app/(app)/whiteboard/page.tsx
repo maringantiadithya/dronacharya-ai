@@ -255,7 +255,7 @@ export default function WhiteboardPage() {
       const video = videoRef.current;
       const canvas = videoCaptureCanvasRef.current;
   
-      if (video && canvas) {
+      if (video && canvas && video.videoWidth > 0 && video.videoHeight > 0) {
         const context = canvas.getContext('2d');
         if (context) {
           canvas.width = video.videoWidth;
