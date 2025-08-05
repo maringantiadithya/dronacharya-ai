@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes } from '@/ai/flows/generate-stories-from-lesson-notes';
-import { BookText, Sparkles } from 'lucide-react';
+import { BookText, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formSchema = z.object({
@@ -40,9 +41,13 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+type StoryResult = {
+    story: string;
+    imageDataUri?: string;
+}
 
 export default function StoryGeneratorPage() {
-  const [story, setStory] = useState<string>('');
+  const [result, setResult] = useState<StoryResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -56,10 +61,10 @@ export default function StoryGeneratorPage() {
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
-    setStory('');
+    setResult(null);
     try {
       const result = await generateStoriesFromLessonNotes(data);
-      setStory(result.story);
+      setResult(result);
     } catch (error) {
       console.error(error);
       toast({
@@ -155,10 +160,18 @@ export default function StoryGeneratorPage() {
                   <div className="flex items-center justify-center h-full">
                     <Sparkles className="h-8 w-8 animate-pulse text-primary" />
                   </div>
-                ) : story ? (
-                  <p className="whitespace-pre-wrap leading-relaxed">{story}</p>
+                ) : result ? (
+                    <div className='space-y-4'>
+                        {result.imageDataUri && (
+                            <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
+                                <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="cover" data-ai-hint="story illustration" />
+                            </div>
+                        )}
+                        <p className="whitespace-pre-wrap leading-relaxed">{result.story}</p>
+                    </div>
                 ) : (
-                  <div className="flex h-full items-center justify-center text-center text-muted-foreground">
+                  <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
+                    <BookText className='size-12 mb-4' />
                     <p>Your generated story will appear here.</p>
                   </div>
                 )}

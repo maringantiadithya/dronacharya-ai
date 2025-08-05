@@ -22,6 +22,7 @@ export type GenerateStoriesInput = z.infer<typeof GenerateStoriesInputSchema>;
 
 const GenerateStoriesOutputSchema = z.object({
   story: z.string().describe('The generated story.'),
+  imageDataUri: z.string().optional().describe('The data URI of the generated image for the story.'),
 });
 export type GenerateStoriesOutput = z.infer<typeof GenerateStoriesOutputSchema>;
 
@@ -29,18 +30,23 @@ export async function generateStoriesFromLessonNotes(input: GenerateStoriesInput
   return generateStoriesFromLessonNotesFlow(input);
 }
 
+const StoryAndImagePromptSchema = z.object({
+    story: z.string().describe('The generated story.'),
+    imagePrompt: z.string().describe('A simple, descriptive prompt for an image that illustrates the story, suitable for an AI image generator. Should be a single sentence.'),
+});
+
 const prompt = ai.definePrompt({
   name: 'generateStoriesFromLessonNotesPrompt',
   input: {schema: GenerateStoriesInputSchema},
-  output: {schema: GenerateStoriesOutputSchema},
+  output: {schema: StoryAndImagePromptSchema},
   prompt: `You are a story writer who specializes in converting lesson notes into engaging stories for children.
 
   Your task is to create a story based on the provided lesson notes, tailored to the specified age group.
+  After creating the story, generate a simple, one-sentence descriptive prompt that can be used to create an illustration for the story.
 
   Lesson Notes: {{{lessonNotes}}}
   Age Group: {{{ageGroup}}}
-
-  Story:`,
+  `,
 });
 
 const generateStoriesFromLessonNotesFlow = ai.defineFlow(
@@ -50,7 +56,27 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     outputSchema: GenerateStoriesOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
-    return output!;
+    const { output } = await prompt(input);
+
+    if(!output) {
+        return { story: 'Could not generate a story.' };
+    }
+
+    const { story, imagePrompt } = output;
+
+    try {
+        const {media} = await ai.generate({
+          model: 'googleai/gemini-2.0-flash-preview-image-generation',
+          prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
+          config: {
+            responseModalities: ['TEXT', 'IMAGE'],
+          },
+        });
+        return { story, imageDataUri: media.url };
+    } catch (e) {
+        console.error("Image generation failed", e);
+        // Fail gracefully, just return the story
+        return { story };
+    }
   }
 );
