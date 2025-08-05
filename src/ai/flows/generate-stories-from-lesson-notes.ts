@@ -73,7 +73,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
         try {
           const result = await ai.generate({
             model: 'googleai/gemini-2.0-flash-preview-image-generation',
-            prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
+            prompt: imagePrompt,
             config: {
               responseModalities: ['TEXT', 'IMAGE'],
             },
