@@ -18,7 +18,7 @@ import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Pencil, Eraser, MousePointer, Move, ArrowUpRight, Type, StickyNote, Undo, Redo, Trash2, Copy, MoreVertical, Square, Circle as CircleIcon, Triangle, Diamond, Hexagon, Minus, Star, Cloud, Heart, CheckSquare, XSquare, ArrowLeft, ArrowUp, ArrowDown, ArrowRight, Slash, PencilRuler, Expand } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -30,6 +30,9 @@ import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -449,6 +452,13 @@ export default function WhiteboardPage() {
   if (!isMounted) {
     return null;
   }
+  
+  const OIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12,2a10,5 0 1,0 0,20a10,5 0 1,0 0,-20" />
+    </svg>
+  );
+
 
   return (
     <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 lg:grid-cols-12">
@@ -456,8 +466,76 @@ export default function WhiteboardPage() {
         <Card className="flex-grow flex flex-col border-0 shadow-none">
           <CardContent className="flex-grow p-0 relative rounded-lg border">
             <canvas ref={canvasRef} className="absolute w-full h-full touch-none" />
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
-                <img src="https://storage.googleapis.com/stey-spark.appspot.com/6000-firebase-studio/1719263435850/utv340.png" alt="Whiteboard controls" />
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2">
+                <div className="bg-background rounded-lg shadow-lg p-2 flex items-center gap-2 border">
+                    <Button variant="ghost" size="icon"><Undo className="size-5"/></Button>
+                    <Button variant="ghost" size="icon"><Redo className="size-5"/></Button>
+                    <Button variant="ghost" size="icon"><Trash2 className="size-5"/></Button>
+                    <Button variant="ghost" size="icon"><Copy className="size-5"/></Button>
+                    <Button variant="ghost" size="icon"><MoreVertical className="size-5"/></Button>
+                </div>
+                 <div className="bg-background rounded-lg shadow-lg p-1 flex items-center border">
+                    <ToggleGroup type="single" defaultValue='select' className="flex items-center">
+                        <ToggleGroupItem value="select" aria-label="Select" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <MousePointer className="size-5" />
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="pan" aria-label="Pan" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <Move className="size-5" />
+                        </ToggleGroupItem>
+                         <ToggleGroupItem value="pencil" aria-label="Pencil" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <Pencil className="size-5" />
+                        </ToggleGroupItem>
+                        <ToggleGroupItem value="eraser" aria-label="Eraser" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <Eraser className="size-5" />
+                        </ToggleGroupItem>
+                         <ToggleGroupItem value="line" aria-label="Line" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <ArrowUpRight className="size-5" />
+                        </ToggleGroupItem>
+                         <ToggleGroupItem value="text" aria-label="Text" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <Type className="size-5" />
+                        </ToggleGroupItem>
+                         <ToggleGroupItem value="note" aria-label="Sticky Note" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
+                            <StickyNote className="size-5" />
+                        </ToggleGroupItem>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button variant="ghost" className="p-2 h-auto">
+                                    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m6 9l6 6l6-6"/></svg>
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="p-1 w-auto" side="top" align="start">
+                               <div className="grid grid-cols-4 gap-1">
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><StickyNote className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm5 2l3-3l4 4l4-5l2 3v9a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1z"/></svg></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Square className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><CircleIcon className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Triangle className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Diamond className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Hexagon className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><OIcon className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Minus className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Star className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Cloud className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Heart className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><CheckSquare className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><XSquare className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowLeft className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowUp className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowDown className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowRight className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Slash className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><PencilRuler className="size-5"/></Button>
+                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Expand className="size-5"/></Button>
+                                </div>
+                            </PopoverContent>
+                        </Popover>
+                    </ToggleGroup>
+                 </div>
+                 <div className="bg-background rounded-lg shadow-lg p-1 flex items-center border">
+                     <Button variant="ghost" className="p-2 h-auto">
+                        <svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/><path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/></g></svg>
+                     </Button>
+                 </div>
             </div>
           </CardContent>
         </Card>
