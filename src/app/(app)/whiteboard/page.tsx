@@ -52,7 +52,6 @@ export default function WhiteboardPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isGettingHelp, setIsGettingHelp] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<{ text?: string; suggestions?: string[] }>({});
 
   const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
@@ -293,7 +292,8 @@ export default function WhiteboardPage() {
     try {
       const handwritingImage = canvasRef.current.toDataURL('image/png');
       const { text } = await convertHandwritingToText({ handwritingImage });
-      setAnalysisResult({ text });
+      const { suggestions } = await getWhiteboardHelp({ whiteboardContent: text });
+      setAnalysisResult({ text, suggestions });
     } catch (error) {
       console.error('Error analyzing whiteboard:', error);
       toast({
@@ -306,28 +306,6 @@ export default function WhiteboardPage() {
     }
   };
   
-  const handleHelp = async () => {
-    if (!canvasRef.current) return;
-    setIsGettingHelp(true);
-    setAnalysisResult({});
-    try {
-      const handwritingImage = canvasRef.current.toDataURL('image/png');
-      const { text } = await convertHandwritingToText({ handwritingImage });
-      const { suggestions } = await getWhiteboardHelp({ whiteboardContent: text });
-      setAnalysisResult({ text, suggestions });
-    } catch (error) {
-      console.error('Error getting help:', error);
-       toast({
-        variant: 'destructive',
-        title: 'Could Not Get Help',
-        description: 'An error occurred while getting suggestions.',
-      });
-    } finally {
-      setIsGettingHelp(false);
-    }
-  };
-
-
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
     const captureAndAnalyzeEngagement = async () => {
@@ -434,20 +412,16 @@ export default function WhiteboardPage() {
             <div className="space-y-2">
               <p className="font-medium text-sm">Whiteboard Analysis</p>
               <div className="flex gap-2">
-                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
+                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing}>
                    {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
-                  Analyze
-                </Button>
-                <Button variant="outline" className="w-full" onClick={handleHelp} disabled={isAnalyzing || isGettingHelp}>
-                   {isGettingHelp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
-                  Help Me
+                  Analyze Whiteboard
                 </Button>
               </div>
             </div>
-            {(isAnalyzing || isGettingHelp || analysisResult.text || analysisResult.suggestions) && (
+            {(isAnalyzing || analysisResult.text || analysisResult.suggestions) && (
               <Card>
                 <CardContent className="p-4 space-y-4">
-                  {isAnalyzing || isGettingHelp ? (
+                  {isAnalyzing ? (
                     <div className="flex items-center justify-center">
                         <Loader2 className="h-6 w-6 animate-spin text-primary"/>
                     </div>
@@ -547,7 +521,6 @@ export default function WhiteboardPage() {
               Generate Quiz
             </Button>
             
-
           </CardContent>
         </Card>
       </div>
