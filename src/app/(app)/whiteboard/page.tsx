@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
-import { Camera, MonitorStop } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -20,8 +20,6 @@ import {
 } from '@/components/ui/chart';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -38,7 +36,7 @@ export default function WhiteboardPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
 
-  const [isCameraOn, setIsCameraOn] = useState(true);
+  const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
     null
   );
@@ -231,10 +229,19 @@ export default function WhiteboardPage() {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setHasCameraPermission(null);
   };
+  
+  const handleStartSession = () => {
+    setIsSessionActive(true);
+  }
+
+  const handleStopSession = () => {
+    setIsSessionActive(false);
+  }
 
   useEffect(() => {
-    if (isCameraOn) {
+    if (isSessionActive) {
       startCamera();
     } else {
       stopCamera();
@@ -243,7 +250,7 @@ export default function WhiteboardPage() {
     return () => {
       stopCamera();
     };
-  }, [isCameraOn, isMounted]);
+  }, [isSessionActive]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
@@ -284,7 +291,7 @@ export default function WhiteboardPage() {
       setIsProcessing(false);
     };
 
-    if (hasCameraPermission && isCameraOn) {
+    if (isSessionActive && hasCameraPermission) {
       interval = setInterval(() => {
         captureAndAnalyzeEngagement();
       }, 5000); // Analyze every 5 seconds
@@ -294,7 +301,7 @@ export default function WhiteboardPage() {
         clearInterval(interval);
       }
     };
-  }, [hasCameraPermission, isProcessing, isCameraOn]);
+  }, [isSessionActive, hasCameraPermission, isProcessing]);
 
   const updateEngagementData = (newStatus: EngagementStatus) => {
     setEngagementData((prevData) =>
@@ -311,7 +318,7 @@ export default function WhiteboardPage() {
     return engagementData.reduce((acc, item) => {
       const total = engagementData.reduce((sum, d) => sum + d.count, 1);
       acc[item.status] = {
-        label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}% (${item.count})`,
+        label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}%`,
         color: item.fill,
       };
       return acc;
@@ -339,15 +346,9 @@ export default function WhiteboardPage() {
       <div className="lg:col-span-3 bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col h-full overflow-y-auto">
         <Card className="flex-grow h-full">
           <CardHeader>
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <Camera className="h-5 w-5" />
-                    <CardTitle className="text-lg">Engagement</CardTitle>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Label htmlFor="camera-toggle">Camera</Label>
-                    <Switch id="camera-toggle" checked={isCameraOn} onCheckedChange={setIsCameraOn} />
-                </div>
+            <div className="flex items-center gap-2">
+                <Camera className="h-5 w-5" />
+                <CardTitle className="text-lg">Engagement</CardTitle>
             </div>
             <CardDescription>Real-time student engagement.</CardDescription>
           </CardHeader>
@@ -361,6 +362,13 @@ export default function WhiteboardPage() {
                 playsInline
               />
               <canvas ref={videoCaptureCanvasRef} className="hidden" />
+               {!isSessionActive && hasCameraPermission !== false && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
+                    <div className="text-center">
+                        <p className="text-sm text-muted-foreground">Session is not active.</p>
+                    </div>
+                </div>
+                )}
               {hasCameraPermission === false && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
                   <Alert variant="destructive">
@@ -373,10 +381,17 @@ export default function WhiteboardPage() {
               )}
             </div>
 
-            <Button variant="outline" className="w-full">
-              <MonitorStop className="mr-2 h-4 w-4" />
-              Stop Session
-            </Button>
+            {isSessionActive ? (
+                <Button variant="destructive" className="w-full" onClick={handleStopSession}>
+                  <MonitorStop className="mr-2 h-4 w-4" />
+                  Stop Session
+                </Button>
+            ) : (
+                <Button className="w-full" onClick={handleStartSession}>
+                    <PlayCircle className="mr-2 h-4 w-4" />
+                    Start Session
+                </Button>
+            )}
             
             <ChartContainer
                 config={chartConfig}
