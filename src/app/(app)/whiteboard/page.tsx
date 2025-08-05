@@ -2,9 +2,6 @@
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { useForm, type SubmitHandler } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -12,41 +9,20 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter
 } from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { getSuggestionsFromMistakes } from '@/ai/flows/get-suggestions-from-mistakes';
-import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
 import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
-import { Wand2, ScanLine, HelpCircle, Bot, Video } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Camera, MonitorStop } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
 } from '@/components/ui/chart';
-import { PieChart, Pie, Cell } from 'recharts';
-import { Label } from '@/components/ui/label';
+import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
-const formSchema = z.object({
-  lessonContext: z.string().min(10, 'Please enter at least 10 characters.'),
-});
-
-type FormValues = z.infer<typeof formSchema>;
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
 const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
@@ -57,37 +33,31 @@ const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
 };
 
 export default function WhiteboardPage() {
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [whiteboardContent, setWhiteboardContent] = useState('');
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
 
-  // Engagement Monitor State
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [isCameraOn, setIsCameraOn] = useState(true);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
+    null
+  );
   const [isProcessing, setIsProcessing] = useState(false);
-  const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>('Not Engaged');
+  const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
+    'Not Engaged'
+  );
   const [engagementData, setEngagementData] = useState<
-    { status: EngagementStatus; count: number }[]
+    { status: EngagementStatus; count: number; fill: string }[]
   >([
-    { status: 'Active', count: 1 },
-    { status: 'Bored', count: 0 },
-    { status: 'Playing', count: 0 },
-    { status: 'Not Engaged', count: 0 },
+    { status: 'Active', count: 0, fill: ENGAGEMENT_COLORS['Active'] },
+    { status: 'Bored', count: 1, fill: ENGAGEMENT_COLORS['Bored'] },
+    { status: 'Playing', count: 0, fill: ENGAGEMENT_COLORS['Playing'] },
+    { status: 'Not Engaged', count: 0, fill: ENGAGEMENT_COLORS['Not Engaged'] },
   ]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
-
-
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      lessonContext: '',
-    },
-  });
+  const streamRef = useRef<MediaStream | null>(null);
 
   const getCanvasContext = () => {
     const canvas = canvasRef.current;
@@ -113,22 +83,22 @@ export default function WhiteboardPage() {
     }
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
-        const rect = canvas!.getBoundingClientRect();
-        
-        let clientX, clientY;
-        if (event instanceof MouseEvent) {
-          clientX = event.clientX;
-          clientY = event.clientY;
-        } else if (event.touches[0]) {
-          clientX = event.touches[0].clientX;
-          clientY = event.clientY;
-        } else {
-            return { x: 0, y: 0 };
-        }
-        return {
-            x: clientX - rect.left,
-            y: clientY - rect.top,
-        };
+      const rect = canvas!.getBoundingClientRect();
+
+      let clientX, clientY;
+      if (event instanceof MouseEvent) {
+        clientX = event.clientX;
+        clientY = event.clientY;
+      } else if (event.touches[0]) {
+        clientX = event.touches[0].clientX;
+        clientY = event.touches[0].clientY;
+      } else {
+        return { x: 0, y: 0 };
+      }
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+      };
     };
 
     const startDrawing = (event: MouseEvent | TouchEvent) => {
@@ -154,42 +124,57 @@ export default function WhiteboardPage() {
       const context = getCanvasContext();
       context?.closePath();
     };
-    
-    const resizeObserver = new ResizeObserver(entries => {
-        if (!entries || entries.length === 0) return;
-        if(canvas && canvas.parentElement) {
-            const currentDrawing = getCanvasContext()?.getImageData(0, 0, canvas.width, canvas.height);
-            
-            canvas.width = canvas.parentElement.offsetWidth;
-            canvas.height = canvas.parentElement.offsetHeight;
 
-            const ctx = getCanvasContext();
-            if(ctx) {
-                ctx.fillStyle = 'white';
-                ctx.fillRect(0, 0, canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
-                ctx.strokeStyle = 'black';
-                ctx.lineWidth = 2;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
+    const resizeObserver = new ResizeObserver((entries) => {
+      if (!entries || entries.length === 0) return;
+      if (canvas && canvas.parentElement) {
+        const currentDrawing = getCanvasContext()?.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
 
-                if (currentDrawing) {
-                    const tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = currentDrawing.width;
-                    tempCanvas.height = currentDrawing.height;
-                    const tempCtx = tempCanvas.getContext('2d');
-                    if (tempCtx) {
-                      tempCtx.putImageData(currentDrawing, 0, 0);
-                      ctx.drawImage(tempCanvas, 0, 0, canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
-                    }
-                }
+        canvas.width = canvas.parentElement.offsetWidth;
+        canvas.height = canvas.parentElement.offsetHeight;
+
+        const ctx = getCanvasContext();
+        if (ctx) {
+          ctx.fillStyle = 'white';
+          ctx.fillRect(
+            0,
+            0,
+            canvas.parentElement.offsetWidth,
+            canvas.parentElement.offsetHeight
+          );
+          ctx.strokeStyle = 'black';
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          if (currentDrawing) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = currentDrawing.width;
+            tempCanvas.height = currentDrawing.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            if (tempCtx) {
+              tempCtx.putImageData(currentDrawing, 0, 0);
+              ctx.drawImage(
+                tempCanvas,
+                0,
+                0,
+                canvas.parentElement.offsetWidth,
+                canvas.parentElement.offsetHeight
+              );
             }
+          }
         }
+      }
     });
 
     if (canvas.parentElement) {
       resizeObserver.observe(canvas.parentElement);
     }
-
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
@@ -201,7 +186,7 @@ export default function WhiteboardPage() {
     canvas.addEventListener('touchend', stopDrawing);
 
     return () => {
-      if(canvas?.parentElement) {
+      if (canvas?.parentElement) {
         resizeObserver.unobserve(canvas.parentElement);
       }
       canvas?.removeEventListener('mousedown', startDrawing);
@@ -214,44 +199,74 @@ export default function WhiteboardPage() {
     };
   }, [isMounted]);
 
-  // Engagement Monitor Effects
-  useEffect(() => {
-    const getCameraPermission = async () => {
-      try {
+  const startCamera = async () => {
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        streamRef.current = stream;
         setHasCameraPermission(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
+      } else {
         setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Access Denied',
-          description:
-            'Please enable camera permissions in your browser settings to use this feature.',
-        });
       }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description:
+          'Please enable camera permissions in your browser settings to use this feature.',
+      });
+    }
+  };
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  };
+
+  useEffect(() => {
+    if (isCameraOn) {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+
+    return () => {
+      stopCamera();
     };
-    getCameraPermission();
-  }, [toast]);
+  }, [isCameraOn, isMounted]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
     const captureAndAnalyzeEngagement = async () => {
+      if (isProcessing) return;
       setIsProcessing(true);
       const video = videoRef.current;
       const canvas = videoCaptureCanvasRef.current;
-  
-      if (video && canvas && video.readyState >= 3 && video.videoWidth > 0 && video.videoHeight > 0) {
+
+      if (
+        video &&
+        canvas &&
+        video.readyState >= 3 &&
+        video.videoWidth > 0 &&
+        video.videoHeight > 0
+      ) {
         const context = canvas.getContext('2d');
         if (context) {
           canvas.width = video.videoWidth;
           canvas.height = video.videoHeight;
           context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
           const imageDataUri = canvas.toDataURL('image/jpeg');
-  
+
           try {
             const result = await detectStudentEngagement({ imageDataUri });
             setEngagementStatus(result.engagement);
@@ -269,271 +284,125 @@ export default function WhiteboardPage() {
       setIsProcessing(false);
     };
 
-    if (hasCameraPermission && !isProcessing) {
-       interval = setInterval(() => {
+    if (hasCameraPermission && isCameraOn) {
+      interval = setInterval(() => {
         captureAndAnalyzeEngagement();
       }, 5000); // Analyze every 5 seconds
     }
     return () => {
-      if(interval) {
+      if (interval) {
         clearInterval(interval);
       }
-    }
-  }, [hasCameraPermission, isProcessing, toast]);
-
-
+    };
+  }, [hasCameraPermission, isProcessing, isCameraOn]);
 
   const updateEngagementData = (newStatus: EngagementStatus) => {
-    setEngagementData((prevData) => {
-        const resetData = prevData.map(d => ({...d, count: 0}));
-        const finalData = resetData.map(d => d.status === newStatus ? {...d, count: 1} : d);
-        return finalData;
-    });
+    setEngagementData((prevData) =>
+      prevData.map((d) => ({
+        ...d,
+        count: d.status === newStatus ? 1 : 0,
+      }))
+    );
   };
+  
+  const chartData = useMemo(() => engagementData.filter(d => d.count > 0), [engagementData]);
 
   const chartConfig = useMemo(() => {
     return engagementData.reduce((acc, item) => {
+      const total = engagementData.reduce((sum, d) => sum + d.count, 1);
       acc[item.status] = {
-        label: item.status,
-        color: ENGAGEMENT_COLORS[item.status],
+        label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}% (${item.count})`,
+        color: item.fill,
       };
       return acc;
     }, {} as any);
   }, [engagementData]);
 
 
-  const handleAnalyze = async (data: FormValues) => {
-    setIsLoading(true);
-    setSuggestions([]);
-    setWhiteboardContent('');
-    try {
-      const canvas = canvasRef.current;
-      if (!canvas) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Canvas not found.' });
-        setIsLoading(false);
-        return;
-      }
-      const handwritingImage = canvas.toDataURL('image/png');
-      const textResult = await convertHandwritingToText({
-        handwritingImage,
-      });
-      setWhiteboardContent(textResult.text);
-
-      const suggestionsResult = await getSuggestionsFromMistakes({
-        whiteboardContent: textResult.text,
-        identifiedMistakes: data.lessonContext,
-      });
-      setSuggestions(suggestionsResult.suggestions);
-
-    } catch (error) {
-      console.error(error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to get suggestions. Please try again.',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-  
-  const handleHelp = async () => {
-    // Placeholder for help functionality
-    toast({
-        title: 'Help Requested',
-        description: 'This feature is coming soon!',
-    });
-  }
-
   if (!isMounted) {
     return null;
   }
 
   return (
-    <div className="grid h-screen grid-cols-1 lg:grid-cols-12">
-      <div className="lg:col-span-8 p-4 flex flex-col">
-        <div className="mb-4">
-          <h1 className="text-2xl font-bold font-headline tracking-tight">Live Whiteboard</h1>
-          <p className="text-muted-foreground">Draw on the canvas and use the controls to check for mistakes or ask for help.</p>
-        </div>
-        <Card className="flex-grow flex flex-col">
-          <CardHeader className='border-b'>
-                 <Select defaultValue="page1">
-                    <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Page 1" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="page1">Page 1</SelectItem>
-                        <SelectItem value="page2">Page 2</SelectItem>
-                        <SelectItem value="page3">Page 3</SelectItem>
-                    </SelectContent>
-                </Select>
-          </CardHeader>
-          <CardContent className="flex-grow p-0 relative">
-            <canvas
-              ref={canvasRef}
-              className="absolute w-full h-full touch-none"
-            />
+    <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 lg:grid-cols-12">
+      <div className="lg:col-span-9 p-4 flex flex-col">
+        <Card className="flex-grow flex flex-col border-0 shadow-none">
+          <CardContent className="flex-grow p-0 relative rounded-lg border">
+            <canvas ref={canvasRef} className="absolute w-full h-full touch-none" />
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+                <img src="https://storage.googleapis.com/stey-spark.appspot.com/6000-firebase-studio/1719263435850/utv340.png" alt="Whiteboard controls" />
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      <div className="lg:col-span-4 border-l bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col h-screen overflow-y-auto">
-        <Tabs defaultValue="feedback" className="flex flex-col h-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="feedback">AI Feedback</TabsTrigger>
-                <TabsTrigger value="engagement">Engagement</TabsTrigger>
-            </TabsList>
-            <TabsContent value="feedback" className="flex-grow">
-                <Card className="flex-grow h-full">
-                    <CardHeader>
-                        <div className="flex items-center gap-3">
-                        <Avatar className="h-12 w-12">
-                            <AvatarImage src="https://i.pravatar.cc/150?u=a04258114e29026702d" />
-                            <AvatarFallback>AM</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <CardTitle className="text-lg">Adithya Maringanti</CardTitle>
-                            <CardDescription>Provide context and analyze your work.</CardDescription>
-                        </div>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Form {...form}>
-                        <form onSubmit={form.handleSubmit(handleAnalyze)} className="space-y-4">
-                            <FormField
-                            control={form.control}
-                            name="lessonContext"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Lesson Context</FormLabel>
-                                <FormControl>
-                                    <Textarea
-                                    placeholder="e.g., 'Intro to algebra for 7th graders.'"
-                                    className="min-h-[100px] resize-y"
-                                    {...field}
-                                    />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                            />
-                            <Button type="submit" disabled={isLoading} className="w-full">
-                            <ScanLine className="mr-2 h-4 w-4" />
-                            {isLoading ? 'Analyzing...' : 'Analyze Board'}
-                            </Button>
-                        </form>
-                        </Form>
+      <div className="lg:col-span-3 bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col h-full overflow-y-auto">
+        <Card className="flex-grow h-full">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                    <Camera className="h-5 w-5" />
+                    <CardTitle className="text-lg">Engagement</CardTitle>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Label htmlFor="camera-toggle">Camera</Label>
+                    <Switch id="camera-toggle" checked={isCameraOn} onCheckedChange={setIsCameraOn} />
+                </div>
+            </div>
+            <CardDescription>Real-time student engagement.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="relative aspect-video w-full rounded-md border bg-muted">
+              <video
+                ref={videoRef}
+                className="h-full w-full rounded-md object-cover"
+                autoPlay
+                muted
+                playsInline
+              />
+              <canvas ref={videoCaptureCanvasRef} className="hidden" />
+              {hasCameraPermission === false && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                  <Alert variant="destructive">
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                      Please allow camera access to use this feature.
+                    </AlertDescription>
+                  </Alert>
+                </div>
+              )}
+            </div>
 
-                        <Button variant="outline" onClick={handleHelp} className="w-full">
-                            <HelpCircle className="mr-2 h-4 w-4" />
-                            Help Me!
-                        </Button>
-                        
-                        <div className="space-y-2 pt-4">
-                            <h3 className="flex items-center gap-2 font-semibold text-foreground">
-                                <Bot className="h-5 w-5" />
-                                AI Suggestions
-                            </h3>
-                            <div className="min-h-[200px] rounded-md border border-dashed bg-card p-4 text-center text-muted-foreground flex flex-col items-center justify-center">
-                                {isLoading ? (
-                                    <Wand2 className="h-8 w-8 animate-pulse text-primary" />
-                                ) : suggestions.length > 0 ? (
-                                    <div className="text-left w-full space-y-2">
-                                        {whiteboardContent && (
-                                            <div>
-                                                <h4 className="font-semibold">Converted Text:</h4>
-                                                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{whiteboardContent}</p>
-                                            </div>
-                                        )}
-                                        <h4 className="font-semibold">Suggestions:</h4>
-                                        <ul className="space-y-2">
-                                        {suggestions.map((suggestion, index) => (
-                                            <li key={index} className="flex items-start text-sm">
-                                            <div className="mr-2 mt-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                                                {index + 1}
-                                            </div>
-                                            <span className="flex-1">{suggestion}</span>
-                                            </li>
-                                        ))}
-                                        </ul>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <ScanLine className="h-8 w-8 mb-2" />
-                                        <p className="text-sm">Draw and click "Analyze" or "Help Me!".</p>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-            <TabsContent value="engagement" className="flex-grow">
-                 <Card className="flex-grow h-full">
-                    <CardHeader>
-                        <CardTitle>Engagement Monitor</CardTitle>
-                        <CardDescription>
-                            Live feed and engagement statistics.
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                         <div className="relative aspect-video w-full rounded-md border bg-muted">
-                            <video ref={videoRef} className="h-full w-full rounded-md object-cover" autoPlay muted playsInline />
-                            <canvas ref={videoCaptureCanvasRef} className="hidden" />
-                            {hasCameraPermission === false && (
-                                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                  <Alert variant="destructive">
-                                    <AlertTitle>Camera Access Required</AlertTitle>
-                                    <AlertDescription>
-                                      Please allow camera access to use this feature.
-                                    </AlertDescription>
-                                  </Alert>
-                                </div>
-                            )}
-                            {isProcessing && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                                    <p className="text-white font-semibold">Analyzing...</p>
-                                </div>
-                            )}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            Current detected status: <span className="font-bold" style={{color: ENGAGEMENT_COLORS[engagementStatus]}}>{engagementStatus}</span>
-                        </p>
-                         <Card>
-                            <CardHeader>
-                            <CardTitle>Engagement Statistics</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                            <ChartContainer
-                                config={chartConfig}
-                                className="mx-auto aspect-square h-[200px]"
-                            >
-                                <PieChart>
-                                <ChartTooltip
-                                    cursor={false}
-                                    content={<ChartTooltipContent hideLabel />}
-                                />
-                                <Pie
-                                    data={engagementData}
-                                    dataKey="count"
-                                    nameKey="status"
-                                    innerRadius={50}
-                                    strokeWidth={5}
-                                >
-                                    {engagementData.map((entry) => (
-                                    <Cell key={entry.status} fill={ENGAGEMENT_COLORS[entry.status]} />
-                                    ))}
-                                </Pie>
-                                <ChartLegend content={<ChartLegendContent />} />
-                                </PieChart>
-                            </ChartContainer>
-                            </CardContent>
-                        </Card>
-                    </CardContent>
-                 </Card>
-            </TabsContent>
-        </Tabs>
+            <Button variant="outline" className="w-full">
+              <MonitorStop className="mr-2 h-4 w-4" />
+              Stop Session
+            </Button>
+            
+            <ChartContainer
+                config={chartConfig}
+                className="mx-auto aspect-square h-[200px]"
+              >
+              <PieChart>
+                <Tooltip
+                  cursor={false}
+                  content={<ChartTooltipContent hideLabel />}
+                />
+                <Pie data={chartData} dataKey="count" nameKey="status" innerRadius={60} outerRadius={80} strokeWidth={5}>
+                  {chartData.map((entry) => (
+                    <Cell key={`cell-${entry.status}`} fill={entry.fill} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+
+             <Alert>
+                <AlertTitle className="text-center">1 Students Detected</AlertTitle>
+                <AlertDescription className="text-center">
+                    The single student visible in the image appears {engagementStatus.toLowerCase()}.
+                </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
