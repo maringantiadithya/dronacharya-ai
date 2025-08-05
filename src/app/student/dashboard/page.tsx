@@ -45,7 +45,7 @@ const formSchema = z.object({
   studentId: z.string().min(1, 'Student ID is required.'),
   teacherId: z.string().min(1, 'Please select a teacher.'),
   assignmentContext: z.string().min(10, 'Please provide some context for the assignment.'),
-  file: z.instanceof(File).refine(file => file.size > 0, 'Please upload a file.'),
+  file: z.any().refine((files) => files?.length === 1 && files?.[0]?.size > 0, 'Please upload a file.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -60,7 +60,6 @@ export default function StudentDashboardPage() {
         studentId: '',
         teacherId: '',
         assignmentContext: '',
-        file: new File([], ""),
     }
   });
 
@@ -83,6 +82,8 @@ export default function StudentDashboardPage() {
     form.reset();
     setIsLoading(false);
   };
+
+  const currentFile = form.watch('file')?.[0];
 
   return (
     <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
@@ -184,29 +185,17 @@ export default function StudentDashboardPage() {
                     <FormControl>
                       <div
                         className="relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted"
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                            form.setValue('file', e.dataTransfer.files[0], { shouldValidate: true });
-                          }
-                        }}
                       >
-                        <input
+                        <Input
                           type="file"
-                          className="absolute w-full h-full opacity-0"
+                          className="absolute w-full h-full opacity-0 cursor-pointer"
                           {...fileRef}
-                          onChange={(e) => {
-                             if(e.target.files && e.target.files[0]) {
-                                field.onChange(e.target.files[0]);
-                             }
-                          }}
                         />
-                         {form.watch('file')?.name ? (
+                         {currentFile?.name ? (
                             <div className="text-center text-primary">
                                 <FileIcon className="mx-auto h-12 w-12" />
-                                <p className="mt-2 font-semibold">{form.watch('file').name}</p>
-                                <p className="text-xs text-muted-foreground">{Math.round(form.watch('file').size / 1024)} KB</p>
+                                <p className="mt-2 font-semibold">{currentFile.name}</p>
+                                <p className="text-xs text-muted-foreground">{Math.round(currentFile.size / 1024)} KB</p>
                             </div>
                          ) : (
                             <div className="text-center text-muted-foreground">
