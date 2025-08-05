@@ -39,6 +39,7 @@ import {
   ChartLegendContent,
 } from '@/components/ui/chart';
 import { PieChart, Pie, Cell } from 'recharts';
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   lessonContext: z.string().min(10, 'Please enter at least 10 characters.'),
@@ -105,7 +106,7 @@ export default function WhiteboardPage() {
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.strokeStyle = 'black';
-      context.lineWidth = 2;
+      context.lineWidth = 4;
       context.lineCap = 'round';
       context.lineJoin = 'round';
     }
@@ -168,7 +169,7 @@ export default function WhiteboardPage() {
                 ctx.fillStyle = 'white';
                 ctx.fillRect(0, 0, canvas.parentElement.offsetWidth, canvas.parentElement.offsetHeight);
                 ctx.strokeStyle = 'black';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 4;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
 
@@ -212,7 +213,7 @@ export default function WhiteboardPage() {
       canvas?.removeEventListener('touchmove', draw);
       canvas?.removeEventListener('touchend', stopDrawing);
     };
-  }, []);
+  }, [isMounted]);
 
   // Engagement Monitor Effects
   useEffect(() => {
@@ -244,48 +245,56 @@ export default function WhiteboardPage() {
       }
     };
 
-    getCameraPermission();
-  }, [toast]);
+    if(isMounted) {
+      getCameraPermission();
+    }
+  }, [isMounted, toast]);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: NodeJS.Timeout | undefined = undefined;
+    const captureAndAnalyzeEngagement = async () => {
+      setIsProcessing(true);
+      const video = videoRef.current;
+      const canvas = videoCaptureCanvasRef.current;
+  
+      if (video && canvas) {
+        const context = canvas.getContext('2d');
+        if (context) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+          const imageDataUri = canvas.toDataURL('image/jpeg');
+  
+          try {
+            const result = await detectStudentEngagement({ imageDataUri });
+            setEngagementStatus(result.engagement);
+            updateEngagementData(result.engagement);
+          } catch (error) {
+            console.error('Error analyzing engagement:', error);
+            toast({
+              variant: 'destructive',
+              title: 'Analysis Error',
+              description: 'Could not analyze the video feed.',
+            });
+          }
+        }
+      }
+      setIsProcessing(false);
+    };
+
     if (hasCameraPermission && !isProcessing) {
        interval = setInterval(() => {
         captureAndAnalyzeEngagement();
       }, 5000); // Analyze every 5 seconds
     }
-    return () => clearInterval(interval);
-  }, [hasCameraPermission, isProcessing]);
-
-  const captureAndAnalyzeEngagement = async () => {
-    setIsProcessing(true);
-    const video = videoRef.current;
-    const canvas = videoCaptureCanvasRef.current;
-
-    if (video && canvas) {
-      const context = canvas.getContext('2d');
-      if (context) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-        const imageDataUri = canvas.toDataURL('image/jpeg');
-
-        try {
-          const result = await detectStudentEngagement({ imageDataUri });
-          setEngagementStatus(result.engagement);
-          updateEngagementData(result.engagement);
-        } catch (error) {
-          console.error('Error analyzing engagement:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Analysis Error',
-            description: 'Could not analyze the video feed.',
-          });
-        }
+    return () => {
+      if(interval) {
+        clearInterval(interval);
       }
     }
-    setIsProcessing(false);
-  };
+  }, [hasCameraPermission, isProcessing, toast]);
+
+
 
   const updateEngagementData = (newStatus: EngagementStatus) => {
     setEngagementData((prevData) => {
@@ -541,3 +550,5 @@ export default function WhiteboardPage() {
     </div>
   );
 }
+
+    
