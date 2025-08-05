@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -22,6 +23,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   ChartLegend,
+  ChartLegendContent,
 } from '@/components/ui/chart';
 import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
