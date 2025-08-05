@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes, type GenerateStoriesOutput } from '@/ai/flows/generate-stories-from-lesson-notes';
-import { BookText, Sparkles, Volume2, Loader2 } from 'lucide-react';
+import { BookText, Sparkles, Loader2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formSchema = z.object({
@@ -167,12 +167,6 @@ export default function StoryGeneratorPage() {
                             <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
                                 <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="cover" data-ai-hint="story illustration" />
                             </div>
-                        )}
-                        {result.audioDataUri && (
-                            <audio controls autoPlay className="w-full">
-                                <source src={result.audioDataUri} type="audio/wav" />
-                                Your browser does not support the audio element.
-                            </audio>
                         )}
                         <p className="whitespace-pre-wrap leading-relaxed">{result.story}</p>
                     </div>

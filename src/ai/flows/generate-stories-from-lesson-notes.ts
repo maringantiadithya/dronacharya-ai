@@ -10,7 +10,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText } from './generate-audio-from-text';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -25,7 +24,6 @@ export type GenerateStoriesInput = z.infer<typeof GenerateStoriesInputSchema>;
 const GenerateStoriesOutputSchema = z.object({
   story: z.string().describe('The generated story.'),
   imageDataUri: z.string().optional().describe('The data URI of the generated image for the story.'),
-  audioDataUri: z.string().optional().describe('The data URI of the generated audio for the story.'),
 });
 export type GenerateStoriesOutput = z.infer<typeof GenerateStoriesOutputSchema>;
 
@@ -66,39 +64,25 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     }
 
     const { story, imagePrompt } = output;
-
-    // Run image and audio generation in parallel
-    const [imageResult, audioResult] = await Promise.all([
-      (async () => {
-        try {
-          const result = await ai.generate({
-            model: 'googleai/gemini-2.0-flash-preview-image-generation',
-            prompt: imagePrompt,
-            config: {
-              responseModalities: ['TEXT', 'IMAGE'],
-            },
-          });
-          return result.media.url;
-        } catch (e) {
-          console.error("Image generation failed", e);
-          return null; // Don't block the whole flow if image fails
-        }
-      })(),
-      (async () => {
-        try {
-          const result = await generateAudioFromText(story);
-          return result.audioDataUri;
-        } catch (e) {
-          console.error("Audio generation failed", e);
-          return null; // Don't block the whole flow if audio fails
-        }
-      })()
-    ]);
+    
+    let imageDataUri: string | undefined = undefined;
+    try {
+      const result = await ai.generate({
+        model: 'googleai/gemini-2.0-flash-preview-image-generation',
+        prompt: imagePrompt,
+        config: {
+          responseModalities: ['TEXT', 'IMAGE'],
+        },
+      });
+      imageDataUri = result.media.url;
+    } catch (e) {
+      console.error("Image generation failed", e);
+      // Don't block the whole flow if image fails
+    }
 
     return {
         story,
-        imageDataUri: imageResult ?? undefined,
-        audioDataUri: audioResult ?? undefined,
+        imageDataUri: imageDataUri,
     };
   }
 );
