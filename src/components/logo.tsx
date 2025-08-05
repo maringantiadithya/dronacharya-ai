@@ -14,12 +14,15 @@ export function Logo(props: SVGProps<SVGSVGElement>) {
       strokeLinejoin="round"
       {...props}
     >
-      <circle cx="12" cy="12" r="10" />
-      <circle cx="12" cy="12" r="4" />
-      <line x1="12" y1="2" x2="12" y2="6" />
-      <line x1="12" y1="18" x2="12" y2="22" />
-      <line x1="6" y1="12" x2="2" y2="12" />
-      <line x1="22" y1="12" x2="18" y2="12" />
+        <defs>
+            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style={{stopColor: 'hsl(var(--primary))', stopOpacity:1}} />
+            <stop offset="100%" style={{stopColor: 'hsl(var(--accent))', stopOpacity:1}} />
+            </linearGradient>
+        </defs>
+        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z" fill="url(#grad1)" stroke="none" />
+        <circle cx="12" cy="12" r="4" fill="hsl(var(--sidebar-background))"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
     </svg>
   );
 }

@@ -51,6 +51,18 @@ const features = [
     icon: CheckSquare,
     description: 'View and analyze quiz outcomes.',
   },
+  {
+    href: '/assignment-grader',
+    label: 'Assignment Grader',
+    icon: FileCheck,
+    description: 'Grade student assignments with AI.',
+  },
+  {
+    href: '/students',
+    label: 'Register Student',
+    icon: UserPlus,
+    description: 'Manage student accounts.',
+  },
 ];
 
 export default function DashboardPage() {

@@ -38,8 +38,11 @@ function AppSidebar() {
     { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
     { href: '/debugger', label: 'Code Compiler', icon: Code },
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
+    { href: '/story-generator', label: 'Story Generator', icon: BookText },
     { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
     { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
+    { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },
+    { href: '/students', label: 'Register Student', icon: UserPlus },
   ];
 
   return (
@@ -47,9 +50,12 @@ function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
           <Logo className="size-8 text-sidebar-primary" />
-          <span className="text-lg font-semibold font-headline text-sidebar-foreground">
-            Dronacharya AI
-          </span>
+          <div className='flex flex-col'>
+            <span className="text-lg font-semibold font-headline text-sidebar-foreground leading-tight">
+              Dronacharya AI
+            </span>
+            <span className="text-xs text-sidebar-primary font-medium">AI TEACHER</span>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -79,8 +85,10 @@ function AppSidebar() {
                      <AvatarFallback>N</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-sidebar-foreground">
-                     <span className="text-sm font-medium">Guest</span>
-                     <span className="text-xs text-muted-foreground">Logout</span>
+                     <button className='flex items-center gap-2'>
+                        <LogOut className='size-4' />
+                        <span className="text-sm font-medium">Logout</span>
+                     </button>
                   </div>
               </div>
            </div>
