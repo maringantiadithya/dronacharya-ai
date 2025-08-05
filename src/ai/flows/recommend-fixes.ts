@@ -35,9 +35,9 @@ const prompt = ai.definePrompt({
   prompt: `You are an AI code assistant. You will receive code and a programming language. You will respond with an array of recommended fixes for errors in the code. If there are no errors, return an empty array.
 
 Code:
-```{{{language}}}
+\`\`\`{{{language}}}
 {{{code}}}
-```
+\`\`\`
 `,
 });
 
