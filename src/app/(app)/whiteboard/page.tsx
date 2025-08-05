@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/chart';
 import { PieChart, Pie, Cell } from 'recharts';
 import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const formSchema = z.object({
   lessonContext: z.string().min(10, 'Please enter at least 10 characters.'),
@@ -120,7 +121,7 @@ export default function WhiteboardPage() {
           clientY = event.clientY;
         } else if (event.touches[0]) {
           clientX = event.touches[0].clientX;
-          clientY = event.touches[0].clientY;
+          clientY = event.clientY;
         } else {
             return { x: 0, y: 0 };
         }
@@ -216,16 +217,6 @@ export default function WhiteboardPage() {
   // Engagement Monitor Effects
   useEffect(() => {
     const getCameraPermission = async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        console.error('Camera not supported on this browser.');
-        setHasCameraPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Not Supported',
-          description: 'Your browser does not support camera access.',
-        });
-        return;
-      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
         setHasCameraPermission(true);
@@ -238,15 +229,13 @@ export default function WhiteboardPage() {
         toast({
           variant: 'destructive',
           title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings to use this feature.',
+          description:
+            'Please enable camera permissions in your browser settings to use this feature.',
         });
       }
     };
-
-    if(isMounted) {
-      getCameraPermission();
-    }
-  }, [isMounted, toast]);
+    getCameraPermission();
+  }, [toast]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
@@ -255,7 +244,7 @@ export default function WhiteboardPage() {
       const video = videoRef.current;
       const canvas = videoCaptureCanvasRef.current;
   
-      if (video && canvas && video.videoWidth > 0 && video.videoHeight > 0) {
+      if (video && canvas && video.readyState >= 3 && video.videoWidth > 0 && video.videoHeight > 0) {
         const context = canvas.getContext('2d');
         if (context) {
           canvas.width = video.videoWidth;
@@ -494,9 +483,12 @@ export default function WhiteboardPage() {
                             <canvas ref={videoCaptureCanvasRef} className="hidden" />
                             {hasCameraPermission === false && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                    <Video className="h-12 w-12 text-muted-foreground" />
-                                    <p className="mt-2 font-medium">Camera access is required.</p>
-                                    <p className="text-sm text-muted-foreground">Please grant permission.</p>
+                                  <Alert variant="destructive">
+                                    <AlertTitle>Camera Access Required</AlertTitle>
+                                    <AlertDescription>
+                                      Please allow camera access to use this feature.
+                                    </AlertDescription>
+                                  </Alert>
                                 </div>
                             )}
                             {isProcessing && (
