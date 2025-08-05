@@ -62,7 +62,9 @@ export default function WhiteboardPage() {
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.strokeStyle = 'black';
-      context.lineWidth = 2;
+      context.lineWidth = 5;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
     }
 
     const startDrawing = (event: MouseEvent | TouchEvent) => {
