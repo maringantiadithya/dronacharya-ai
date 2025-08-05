@@ -17,7 +17,8 @@ import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck } from 'lucide-react';
+import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -28,6 +29,7 @@ import {
 import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -37,6 +39,16 @@ const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
   Playing: 'hsl(var(--chart-5))',
   'Not Engaged': 'hsl(var(--muted))',
 };
+
+type AnalysisResult = {
+  text?: string;
+  mistakes?: AnalyzeWhiteboardForMistakesOutput['mistakes'];
+}
+
+type HelpResult = {
+    text?: string;
+    explanation?: string;
+}
 
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
@@ -51,8 +63,13 @@ export default function WhiteboardPage() {
   );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisResult, setAnalysisResult] = useState<{ text?: string; suggestions?: string[] }>({});
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+
+  const [isGettingHelp, setIsGettingHelp] = useState(false);
+  const [helpResult, setHelpResult] = useState<HelpResult | null>(null);
+
 
   const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
     'Not Engaged'
@@ -288,23 +305,70 @@ export default function WhiteboardPage() {
   const handleAnalyze = async () => {
     if (!canvasRef.current) return;
     setIsAnalyzing(true);
-    setAnalysisResult({});
+    setAnalysisResult(null);
+    setHelpResult(null);
+
     try {
       const handwritingImage = canvasRef.current.toDataURL('image/png');
       const { text } = await convertHandwritingToText({ handwritingImage });
-      const { suggestions } = await getWhiteboardHelp({ whiteboardContent: text });
-      setAnalysisResult({ text, suggestions });
+      
+      if (!text.trim()) {
+        toast({
+          title: 'Empty Whiteboard',
+          description: 'Please write something on the whiteboard to analyze.',
+        });
+        setIsAnalyzing(false);
+        return;
+      }
+
+      const { mistakes } = await analyzeWhiteboardForMistakes({ whiteboardContent: text });
+      setAnalysisResult({ text, mistakes });
+
     } catch (error) {
       console.error('Error analyzing whiteboard:', error);
       toast({
         variant: 'destructive',
         title: 'Analysis Failed',
-        description: 'Could not read the text from the whiteboard.',
+        description: 'Could not read or analyze the text from the whiteboard.',
       });
     } finally {
       setIsAnalyzing(false);
     }
   };
+
+  const handleGetHelp = async () => {
+    if (!canvasRef.current) return;
+    setIsGettingHelp(true);
+    setHelpResult(null);
+    setAnalysisResult(null);
+
+    try {
+      const handwritingImage = canvasRef.current.toDataURL('image/png');
+      const { text } = await convertHandwritingToText({ handwritingImage });
+
+      if (!text.trim()) {
+        toast({
+          title: 'Empty Whiteboard',
+          description: 'Please write something on the whiteboard to get help.',
+        });
+        setIsGettingHelp(false);
+        return;
+      }
+
+      const { explanation } = await getWhiteboardHelp({ whiteboardContent: text });
+      setHelpResult({ text, explanation });
+
+    } catch (error) {
+        console.error('Error getting help:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Failed to get help',
+            description: 'Could not process the request for help.',
+        });
+    } finally {
+        setIsGettingHelp(false);
+    }
+  }
   
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
@@ -410,47 +474,71 @@ export default function WhiteboardPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <p className="font-medium text-sm">Whiteboard Analysis</p>
+              <p className="font-medium text-sm">Whiteboard Tools</p>
               <div className="flex gap-2">
-                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing}>
+                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
                    {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
-                  Analyze Whiteboard
+                  Analyze
+                </Button>
+                <Button variant="outline" className="w-full" onClick={handleGetHelp} disabled={isGettingHelp || isAnalyzing}>
+                   {isGettingHelp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <HelpCircle className="mr-2 h-4 w-4" />}
+                   Help Me
                 </Button>
               </div>
             </div>
-            {(isAnalyzing || analysisResult.text || analysisResult.suggestions) && (
+
+            {isAnalyzing && (
+                <div className="flex items-center justify-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                </div>
+            )}
+            {analysisResult && (
               <Card>
                 <CardContent className="p-4 space-y-4">
-                  {isAnalyzing ? (
-                    <div className="flex items-center justify-center">
-                        <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                    <div>
+                        <h4 className="font-semibold mb-2">Analysis Result:</h4>
+                        {analysisResult.mistakes && analysisResult.mistakes.length > 0 ? (
+                             <ul className="space-y-3">
+                                {analysisResult.mistakes.map((m, i) => (
+                                    <li key={i} className="text-sm border-l-2 border-destructive pl-3">
+                                        <p><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></p>
+                                        <p className="mt-1"><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></p>
+                                        <p className="mt-2 text-muted-foreground">{m.explanation}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <Alert>
+                                <AlertCircle className="h-4 w-4"/>
+                                <AlertTitle>No Mistakes Found!</AlertTitle>
+                                <AlertDescription>
+                                    The content on the whiteboard appears to be correct.
+                                </AlertDescription>
+                            </Alert>
+                        )}
                     </div>
-                  ) : (
-                    <>
-                      {analysisResult.text && (
-                        <div>
-                          <h4 className="font-semibold mb-2">Transcribed Text:</h4>
-                          <p className="text-sm bg-muted p-2 rounded-md font-mono">{analysisResult.text}</p>
-                        </div>
-                      )}
-                      {analysisResult.suggestions && (
-                         <div>
-                          <h4 className="font-semibold mb-2">Suggestions:</h4>
-                          <ul className="space-y-2">
-                            {analysisResult.suggestions.map((s, i) => (
-                              <li key={i} className="flex items-start gap-2 text-sm">
-                                <Lightbulb className="h-4 w-4 mt-1 flex-shrink-0 text-accent"/>
-                                <span>{s}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )}
                 </CardContent>
               </Card>
             )}
+
+            {isGettingHelp && (
+                 <div className="flex items-center justify-center p-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                </div>
+            )}
+            {helpResult && (
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                   <div>
+                        <h4 className="font-semibold mb-2">Here's some help:</h4>
+                        {helpResult.explanation && (
+                            <p className="text-sm whitespace-pre-wrap leading-relaxed">{helpResult.explanation}</p>
+                        )}
+                    </div>
+                </CardContent>
+              </Card>
+            )}
+
             <Separator />
             <div className="relative aspect-video w-full rounded-md border bg-muted">
               <video
@@ -516,7 +604,7 @@ export default function WhiteboardPage() {
                     The single student visible in the image appears {engagementStatus.toLowerCase()}.
                 </AlertDescription>
             </Alert>
-            <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz}>
+            <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz || !isSessionActive}>
               {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
               Generate Quiz
             </Button>

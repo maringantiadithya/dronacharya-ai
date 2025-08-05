@@ -18,9 +18,9 @@ const GetWhiteboardHelpInputSchema = z.object({
 export type GetWhiteboardHelpInput = z.infer<typeof GetWhiteboardHelpInputSchema>;
 
 const GetWhiteboardHelpOutputSchema = z.object({
-  suggestions: z
-    .array(z.string())
-    .describe('A list of helpful suggestions or corrections.'),
+  explanation: z
+    .string()
+    .describe('A detailed, step-by-step explanation of the topic or problem.'),
 });
 export type GetWhiteboardHelpOutput = z.infer<
   typeof GetWhiteboardHelpOutputSchema
@@ -37,14 +37,14 @@ const prompt = ai.definePrompt({
   input: { schema: GetWhiteboardHelpInputSchema },
   output: { schema: GetWhiteboardHelpOutputSchema },
   prompt: `You are an expert teaching assistant.
-You will receive text content from a whiteboard. Your task is to analyze it for any errors, suggest improvements, or provide helpful explanations.
-If there are errors in the content (e.g., math problems, grammar, facts), identify them and provide corrections.
-If the content is correct, provide a helpful tip or a next logical step.
+A teacher is stuck explaining a topic or a problem on the whiteboard and needs your help.
+You will receive the text content from the whiteboard. Your task is to provide a detailed, step-by-step explanation of the topic or problem.
+Make the explanation clear and easy to understand, as if you are assisting the teacher in front of a class.
 
 Whiteboard Content:
 "{{{whiteboardContent}}}"
 
-Provide your response as a list of suggestions.`,
+Provide your detailed explanation.`,
 });
 
 const getWhiteboardHelpFlow = ai.defineFlow(
@@ -55,7 +55,7 @@ const getWhiteboardHelpFlow = ai.defineFlow(
   },
   async (input) => {
     if (!input.whiteboardContent.trim()) {
-      return { suggestions: ['The whiteboard is empty. Write something to get help!'] };
+      return { explanation: 'The whiteboard is empty. Write something to get help!' };
     }
     const { output } = await prompt(input);
     return output!;
