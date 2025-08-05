@@ -67,28 +67,31 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     const { story, imagePrompt } = output;
 
-    let imagePromise: Promise<{ media: any; } | null> = Promise.resolve(null);
-    let audioPromise: Promise<GenerateAudioFromTextOutput | null> = Promise.resolve(null);
-
-    try {
-        imagePromise = ai.generate({
-          model: 'googleai/gemini-2.0-flash-preview-image-generation',
-          prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
-          config: {
-            responseModalities: ['TEXT', 'IMAGE'],
-          },
-        });
-    } catch (e) {
-        console.error("Image generation failed", e);
-    }
-    
-    try {
-        audioPromise = generateAudioFromText(story);
-    } catch(e) {
-        console.error("Audio generation failed", e);
-    }
-
-    const [imageResult, audioResult] = await Promise.all([imagePromise, audioPromise]);
+    // Run image and audio generation in parallel
+    const [imageResult, audioResult] = await Promise.all([
+      (async () => {
+        try {
+          return await ai.generate({
+            model: 'googleai/gemini-2.0-flash-preview-image-generation',
+            prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
+            config: {
+              responseModalities: ['TEXT', 'IMAGE'],
+            },
+          });
+        } catch (e) {
+          console.error("Image generation failed", e);
+          return null; // Don't block the whole flow if image fails
+        }
+      })(),
+      (async () => {
+        try {
+          return await generateAudioFromText(story);
+        } catch (e) {
+          console.error("Audio generation failed", e);
+          return null; // Don't block the whole flow if audio fails
+        }
+      })()
+    ]);
 
     return {
         story,
