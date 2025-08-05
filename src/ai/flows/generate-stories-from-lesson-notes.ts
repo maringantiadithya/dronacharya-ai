@@ -59,7 +59,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     const { output } = await prompt(input);
 
     if(!output) {
-        return { story: 'Could not generate a story.' };
+        throw new Error("Story generation failed: The AI model did not return a valid story and image prompt.");
     }
 
     const { story, imagePrompt } = output;
