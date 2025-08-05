@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { Body } from './body';
+import { cn } from '@/lib/utils';
+import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
   title: 'Dronacharya AI',
@@ -34,7 +35,14 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <Body>{children}</Body>
+      <body
+        className={cn(
+          'min-h-screen bg-background font-body antialiased'
+        )}
+      >
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }
