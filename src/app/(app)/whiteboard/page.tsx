@@ -7,6 +7,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -14,14 +15,17 @@ import { useToast } from '@/hooks/use-toast';
 import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
-import { Camera, PlayCircle, MonitorStop, Loader2 } from 'lucide-react';
+import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  ChartLegend,
 } from '@/components/ui/chart';
 import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -45,6 +49,10 @@ export default function WhiteboardPage() {
   );
   const [isProcessing, setIsProcessing] = useState(false);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isGettingHelp, setIsGettingHelp] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<{ text?: string; suggestions?: string[] }>({});
+
   const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
     'Not Engaged'
   );
@@ -218,10 +226,12 @@ export default function WhiteboardPage() {
     startCamera();
   };
 
-  const handleStopSession = async () => {
+  const handleStopSession = () => {
     setIsSessionActive(false);
     stopCamera();
-
+  }
+  
+  const handleGenerateQuiz = async () => {
     const dominantEngagement = engagementData.reduce(
       (max, current) => (current.count > max.count ? current : max),
       engagementData[0]
@@ -274,6 +284,48 @@ export default function WhiteboardPage() {
     }
   };
 
+  const handleAnalyze = async () => {
+    if (!canvasRef.current) return;
+    setIsAnalyzing(true);
+    setAnalysisResult({});
+    try {
+      const handwritingImage = canvasRef.current.toDataURL('image/png');
+      const { text } = await convertHandwritingToText({ handwritingImage });
+      setAnalysisResult({ text });
+    } catch (error) {
+      console.error('Error analyzing whiteboard:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Analysis Failed',
+        description: 'Could not read the text from the whiteboard.',
+      });
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+  
+  const handleHelp = async () => {
+    if (!canvasRef.current) return;
+    setIsGettingHelp(true);
+    setAnalysisResult({});
+    try {
+      const handwritingImage = canvasRef.current.toDataURL('image/png');
+      const { text } = await convertHandwritingToText({ handwritingImage });
+      const { suggestions } = await getWhiteboardHelp({ whiteboardContent: text });
+      setAnalysisResult({ text, suggestions });
+    } catch (error) {
+      console.error('Error getting help:', error);
+       toast({
+        variant: 'destructive',
+        title: 'Could Not Get Help',
+        description: 'An error occurred while getting suggestions.',
+      });
+    } finally {
+      setIsGettingHelp(false);
+    }
+  };
+
+
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
     const captureAndAnalyzeEngagement = async () => {
@@ -323,16 +375,13 @@ export default function WhiteboardPage() {
       const newData = [...prevData];
       const total = newData.reduce((sum, d) => sum + d.count, 0);
 
-      // Reset all counts to 0
       newData.forEach(d => d.count = 0);
       
-      // Set the new status count to 1
       const statusIndex = newData.findIndex(d => d.status === newStatus);
       if(statusIndex !== -1) {
         newData[statusIndex].count = (newData[statusIndex].count * total + 1) / (total + 1);
       }
 
-      // To keep the pie chart feel dynamic, we set the active one to 1 and others to a small number
       return prevData.map(d => ({
         ...d,
         count: d.status === newStatus ? 1 : d.count > 0 ? d.count : 0.01,
@@ -410,8 +459,8 @@ export default function WhiteboardPage() {
 
             {isSessionActive ? (
                 <Button variant="destructive" className="w-full" onClick={handleStopSession} disabled={isGeneratingQuiz}>
-                  {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MonitorStop className="mr-2 h-4 w-4" />}
-                  {isGeneratingQuiz ? 'Generating Quiz...' : 'Stop Session & Generate Quiz'}
+                  <MonitorStop className="mr-2 h-4 w-4" />
+                  Stop Session
                 </Button>
             ) : (
                 <Button className="w-full" onClick={handleStartSession} disabled={isGeneratingQuiz}>
@@ -420,7 +469,7 @@ export default function WhiteboardPage() {
                 </Button>
             )}
             
-            <ChartContainer
+             <ChartContainer
                 config={chartConfig}
                 className="mx-auto aspect-square h-[200px]"
               >
@@ -434,6 +483,7 @@ export default function WhiteboardPage() {
                     <Cell key={`cell-${entry.status}`} fill={entry.fill} />
                   ))}
                 </Pie>
+                 <ChartLegend content={<ChartLegendContent nameKey="status" />} className="-mt-4" />
               </PieChart>
             </ChartContainer>
 
@@ -443,6 +493,58 @@ export default function WhiteboardPage() {
                     The single student visible in the image appears {engagementStatus.toLowerCase()}.
                 </AlertDescription>
             </Alert>
+            <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz}>
+              {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
+              Generate Quiz
+            </Button>
+            <Separator />
+             <div className="space-y-2">
+              <p className="font-medium text-sm">Whiteboard Analysis</p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
+                   {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
+                  Analyze
+                </Button>
+                <Button variant="outline" className="w-full" onClick={handleHelp} disabled={isAnalyzing || isGettingHelp}>
+                   {isGettingHelp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
+                  Help Me
+                </Button>
+              </div>
+            </div>
+            {(isAnalyzing || isGettingHelp || analysisResult.text || analysisResult.suggestions) && (
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                  {isAnalyzing || isGettingHelp ? (
+                    <div className="flex items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                    </div>
+                  ) : (
+                    <>
+                      {analysisResult.text && (
+                        <div>
+                          <h4 className="font-semibold mb-2">Transcribed Text:</h4>
+                          <p className="text-sm bg-muted p-2 rounded-md font-mono">{analysisResult.text}</p>
+                        </div>
+                      )}
+                      {analysisResult.suggestions && (
+                         <div>
+                          <h4 className="font-semibold mb-2">Suggestions:</h4>
+                          <ul className="space-y-2">
+                            {analysisResult.suggestions.map((s, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm">
+                                <Lightbulb className="h-4 w-4 mt-1 flex-shrink-0 text-accent"/>
+                                <span>{s}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
           </CardContent>
         </Card>
       </div>

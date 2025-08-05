@@ -7,3 +7,4 @@ import '@/ai/flows/generate-stories-from-lesson-notes.ts';
 import '@/ai/flows/convert-handwriting-to-text.ts';
 import '@/ai/flows/detect-student-engagement.ts';
 import '@/ai/flows/generate-quiz-from-engagement.ts';
+import '@/ai/flows/get-whiteboard-help.ts';
