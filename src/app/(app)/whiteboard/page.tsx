@@ -1,7 +1,7 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -12,13 +12,15 @@ import {
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
-import { Camera, PlayCircle, MonitorStop } from 'lucide-react';
+import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
+import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
+import { Camera, PlayCircle, MonitorStop, Loader2 } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { PieChart, Pie, Cell, Tooltip } from 'recharts';
+import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
@@ -32,6 +34,7 @@ const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
 
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
+  const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
@@ -41,6 +44,7 @@ export default function WhiteboardPage() {
     null
   );
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
   const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
     'Not Engaged'
   );
@@ -82,7 +86,6 @@ export default function WhiteboardPage() {
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
       const rect = canvas!.getBoundingClientRect();
-
       let clientX, clientY;
       if (event instanceof MouseEvent) {
         clientX = event.clientX;
@@ -132,39 +135,18 @@ export default function WhiteboardPage() {
           canvas.width,
           canvas.height
         );
-
         canvas.width = canvas.parentElement.offsetWidth;
         canvas.height = canvas.parentElement.offsetHeight;
-
         const ctx = getCanvasContext();
         if (ctx) {
           ctx.fillStyle = 'white';
-          ctx.fillRect(
-            0,
-            0,
-            canvas.parentElement.offsetWidth,
-            canvas.parentElement.offsetHeight
-          );
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.strokeStyle = 'black';
           ctx.lineWidth = 2;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-
           if (currentDrawing) {
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = currentDrawing.width;
-            tempCanvas.height = currentDrawing.height;
-            const tempCtx = tempCanvas.getContext('2d');
-            if (tempCtx) {
-              tempCtx.putImageData(currentDrawing, 0, 0);
-              ctx.drawImage(
-                tempCanvas,
-                0,
-                0,
-                canvas.parentElement.offsetWidth,
-                canvas.parentElement.offsetHeight
-              );
-            }
+            ctx.putImageData(currentDrawing, 0, 0);
           }
         }
       }
@@ -178,7 +160,6 @@ export default function WhiteboardPage() {
     canvas.addEventListener('mousemove', draw);
     canvas.addEventListener('mouseup', stopDrawing);
     canvas.addEventListener('mouseout', stopDrawing);
-
     canvas.addEventListener('touchstart', startDrawing, { passive: false });
     canvas.addEventListener('touchmove', draw, { passive: false });
     canvas.addEventListener('touchend', stopDrawing);
@@ -231,26 +212,67 @@ export default function WhiteboardPage() {
     }
     setHasCameraPermission(null);
   };
-  
+
   const handleStartSession = () => {
     setIsSessionActive(true);
-  }
+    startCamera();
+  };
 
-  const handleStopSession = () => {
+  const handleStopSession = async () => {
     setIsSessionActive(false);
-  }
+    stopCamera();
 
-  useEffect(() => {
-    if (isSessionActive) {
-      startCamera();
-    } else {
-      stopCamera();
+    const dominantEngagement = engagementData.reduce(
+      (max, current) => (current.count > max.count ? current : max),
+      engagementData[0]
+    ).status;
+
+    if (!canvasRef.current) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Could not find whiteboard content.',
+      });
+      return;
     }
 
-    return () => {
-      stopCamera();
-    };
-  }, [isSessionActive]);
+    setIsGeneratingQuiz(true);
+    try {
+      const handwritingImage = canvasRef.current.toDataURL('image/png');
+      const { text: lessonContent } = await convertHandwritingToText({
+        handwritingImage,
+      });
+
+      if (!lessonContent.trim()) {
+         toast({
+          variant: 'destructive',
+          title: 'Empty Whiteboard',
+          description: 'Please write something on the whiteboard before generating a quiz.',
+        });
+        setIsGeneratingQuiz(false);
+        return;
+      }
+
+      const { quiz } = await generateQuizFromEngagement({
+        lessonContent,
+        engagementLevel: dominantEngagement,
+      });
+      
+      localStorage.setItem('generatedQuiz', JSON.stringify(quiz));
+      localStorage.setItem('lessonContent', lessonContent);
+      
+      router.push('/quiz');
+    } catch (error) {
+      console.error('Error generating quiz:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Quiz Generation Failed',
+        description: 'An error occurred while creating the quiz. Please try again.',
+      });
+    } finally {
+      setIsGeneratingQuiz(false);
+    }
+  };
 
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
@@ -280,11 +302,6 @@ export default function WhiteboardPage() {
             updateEngagementData(result.engagement);
           } catch (error) {
             console.error('Error analyzing engagement:', error);
-            toast({
-              variant: 'destructive',
-              title: 'Analysis Error',
-              description: 'Could not analyze the video feed.',
-            });
           }
         }
       }
@@ -292,9 +309,7 @@ export default function WhiteboardPage() {
     };
 
     if (isSessionActive && hasCameraPermission) {
-      interval = setInterval(() => {
-        captureAndAnalyzeEngagement();
-      }, 5000); // Analyze every 5 seconds
+      interval = setInterval(captureAndAnalyzeEngagement, 5000);
     }
     return () => {
       if (interval) {
@@ -304,19 +319,32 @@ export default function WhiteboardPage() {
   }, [isSessionActive, hasCameraPermission, isProcessing]);
 
   const updateEngagementData = (newStatus: EngagementStatus) => {
-    setEngagementData((prevData) =>
-      prevData.map((d) => ({
+    setEngagementData((prevData) => {
+      const newData = [...prevData];
+      const total = newData.reduce((sum, d) => sum + d.count, 0);
+
+      // Reset all counts to 0
+      newData.forEach(d => d.count = 0);
+      
+      // Set the new status count to 1
+      const statusIndex = newData.findIndex(d => d.status === newStatus);
+      if(statusIndex !== -1) {
+        newData[statusIndex].count = (newData[statusIndex].count * total + 1) / (total + 1);
+      }
+
+      // To keep the pie chart feel dynamic, we set the active one to 1 and others to a small number
+      return prevData.map(d => ({
         ...d,
-        count: d.status === newStatus ? 1 : 0,
-      }))
-    );
+        count: d.status === newStatus ? 1 : d.count > 0 ? d.count : 0.01,
+      }));
+    });
   };
-  
+
   const chartData = useMemo(() => engagementData.filter(d => d.count > 0), [engagementData]);
 
   const chartConfig = useMemo(() => {
     return engagementData.reduce((acc, item) => {
-      const total = engagementData.reduce((sum, d) => sum + d.count, 1);
+      const total = engagementData.reduce((sum, d) => sum + d.count, 0);
       acc[item.status] = {
         label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}%`,
         color: item.fill,
@@ -324,7 +352,6 @@ export default function WhiteboardPage() {
       return acc;
     }, {} as any);
   }, [engagementData]);
-
 
   if (!isMounted) {
     return null;
@@ -382,12 +409,12 @@ export default function WhiteboardPage() {
             </div>
 
             {isSessionActive ? (
-                <Button variant="destructive" className="w-full" onClick={handleStopSession}>
-                  <MonitorStop className="mr-2 h-4 w-4" />
-                  Stop Session
+                <Button variant="destructive" className="w-full" onClick={handleStopSession} disabled={isGeneratingQuiz}>
+                  {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MonitorStop className="mr-2 h-4 w-4" />}
+                  {isGeneratingQuiz ? 'Generating Quiz...' : 'Stop Session & Generate Quiz'}
                 </Button>
             ) : (
-                <Button className="w-full" onClick={handleStartSession}>
+                <Button className="w-full" onClick={handleStartSession} disabled={isGeneratingQuiz}>
                     <PlayCircle className="mr-2 h-4 w-4" />
                     Start Session
                 </Button>
@@ -398,7 +425,7 @@ export default function WhiteboardPage() {
                 className="mx-auto aspect-square h-[200px]"
               >
               <PieChart>
-                <Tooltip
+                <ChartTooltip
                   cursor={false}
                   content={<ChartTooltipContent hideLabel />}
                 />
@@ -411,7 +438,7 @@ export default function WhiteboardPage() {
             </ChartContainer>
 
              <Alert>
-                <AlertTitle className="text-center">1 Students Detected</AlertTitle>
+                <AlertTitle className="text-center">1 Student Detected</AlertTitle>
                 <AlertDescription className="text-center">
                     The single student visible in the image appears {engagementStatus.toLowerCase()}.
                 </AlertDescription>

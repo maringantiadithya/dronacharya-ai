@@ -37,7 +37,7 @@ function AppSidebar() {
     { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
     { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
     { href: '/debugger', label: 'Code Compiler', icon: Code },
-    { href: '/quiz-generator', label: 'Quiz Generator', icon: Lightbulb },
+    { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
     { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
     { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
   ];

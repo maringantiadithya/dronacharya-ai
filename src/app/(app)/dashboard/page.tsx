@@ -28,7 +28,7 @@ const features = [
     description: 'Debug code with AI assistance.',
   },
   {
-    href: '/quiz-generator',
+    href: '/quiz',
     label: 'Quiz Generator',
     icon: Lightbulb,
     description: 'Create quizzes from lesson notes.',
