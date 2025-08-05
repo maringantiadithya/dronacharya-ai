@@ -9,3 +9,4 @@ import '@/ai/flows/detect-student-engagement.ts';
 import '@/ai/flows/generate-quiz-from-engagement.ts';
 import '@/ai/flows/get-whiteboard-help.ts';
 import '@/ai/flows/analyze-whiteboard-for-mistakes.ts';
+import '@/ai/flows/grade-assignment.ts';
