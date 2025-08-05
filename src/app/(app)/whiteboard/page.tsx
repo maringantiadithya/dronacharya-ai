@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -67,6 +68,26 @@ export default function WhiteboardPage() {
       context.lineJoin = 'round';
     }
 
+    const getMousePos = (event: MouseEvent | TouchEvent) => {
+        const rect = canvas!.getBoundingClientRect();
+        const scaleX = canvas!.width / rect.width;
+        const scaleY = canvas!.height / rect.height;
+
+        if (event instanceof MouseEvent) {
+          return {
+            x: (event.clientX - rect.left) * scaleX,
+            y: (event.clientY - rect.top) * scaleY,
+          };
+        }
+        if (event.touches[0]) {
+          return {
+            x: (event.touches[0].clientX - rect.left) * scaleX,
+            y: (event.touches[0].clientY - rect.top) * scaleY,
+          };
+        }
+        return { x: 0, y: 0 };
+    };
+
     const startDrawing = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
       isDrawing.current = true;
@@ -89,23 +110,6 @@ export default function WhiteboardPage() {
       isDrawing.current = false;
       const context = getCanvasContext();
       context?.closePath();
-    };
-
-    const getMousePos = (event: MouseEvent | TouchEvent) => {
-      const rect = canvas!.getBoundingClientRect();
-      if (event instanceof MouseEvent) {
-        return {
-          x: event.clientX - rect.left,
-          y: event.clientY - rect.top,
-        };
-      }
-      if (event.touches[0]) {
-        return {
-          x: event.touches[0].clientX - rect.left,
-          y: event.touches[0].clientY - rect.top,
-        };
-      }
-      return { x: 0, y: 0 };
     };
 
     canvas.addEventListener('mousedown', startDrawing);
