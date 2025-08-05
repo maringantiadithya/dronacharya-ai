@@ -58,11 +58,6 @@ export default function WhiteboardPage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Set display size
-    const { width, height } = canvas.getBoundingClientRect();
-    canvas.width = width;
-    canvas.height = height;
-    
     const context = getCanvasContext();
     if (context) {
       context.fillStyle = 'white';
@@ -76,19 +71,20 @@ export default function WhiteboardPage() {
     const getMousePos = (event: MouseEvent | TouchEvent) => {
         const rect = canvas!.getBoundingClientRect();
         
+        let clientX, clientY;
         if (event instanceof MouseEvent) {
-          return {
-            x: event.clientX - rect.left,
-            y: event.clientY - rect.top,
-          };
+          clientX = event.clientX;
+          clientY = event.clientY;
+        } else if (event.touches[0]) {
+          clientX = event.touches[0].clientX;
+          clientY = event.touches[0].clientY;
+        } else {
+            return { x: 0, y: 0 };
         }
-        if (event.touches[0]) {
-          return {
-            x: event.touches[0].clientX - rect.left,
-            y: event.touches[0].clientY - rect.top,
-          };
-        }
-        return { x: 0, y: 0 };
+        return {
+            x: (clientX - rect.left) * (canvas.width / rect.width),
+            y: (clientY - rect.top) * (canvas.height / rect.height),
+        };
     };
 
     const startDrawing = (event: MouseEvent | TouchEvent) => {
@@ -114,17 +110,44 @@ export default function WhiteboardPage() {
       const context = getCanvasContext();
       context?.closePath();
     };
+    
+    // Resize observer to handle canvas resizing
+    const resizeObserver = new ResizeObserver(entries => {
+        if (!entries || entries.length === 0) return;
+        const { width, height } = entries[0].contentRect;
+        if (canvas) {
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = getCanvasContext();
+            if(ctx) {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, width, height);
+                ctx.strokeStyle = 'black';
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            }
+        }
+    });
+
+    if (canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement);
+    }
+
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
     canvas.addEventListener('mouseup', stopDrawing);
     canvas.addEventListener('mouseout', stopDrawing);
 
-    canvas.addEventListener('touchstart', startDrawing);
-    canvas.addEventListener('touchmove', draw);
+    canvas.addEventListener('touchstart', startDrawing, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
     canvas.addEventListener('touchend', stopDrawing);
 
     return () => {
+      if (canvas.parentElement) {
+        resizeObserver.unobserve(canvas.parentElement);
+      }
       canvas.removeEventListener('mousedown', startDrawing);
       canvas.removeEventListener('mousemove', draw);
       canvas.removeEventListener('mouseup', stopDrawing);
@@ -198,10 +221,10 @@ export default function WhiteboardPage() {
                     </SelectContent>
                 </Select>
             </CardHeader>
-          <CardContent className="flex-grow p-0">
+          <CardContent className="flex-grow p-0 relative">
             <canvas
               ref={canvasRef}
-              className="w-full h-full touch-none"
+              className="absolute w-full h-full touch-none"
             />
           </CardContent>
         </Card>
