@@ -32,7 +32,8 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes } from '@/ai/flows/generate-stories-from-lesson-notes';
-import { BookText, Sparkles, Image as ImageIcon } from 'lucide-react';
+import { generateAudioFromText } from '@/ai/flows/generate-audio-from-text';
+import { BookText, Sparkles, Volume2, Loader2 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const formSchema = z.object({
@@ -44,11 +45,13 @@ type FormValues = z.infer<typeof formSchema>;
 type StoryResult = {
     story: string;
     imageDataUri?: string;
+    audioDataUri?: string;
 }
 
 export default function StoryGeneratorPage() {
   const [result, setResult] = useState<StoryResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isNarrating, setIsNarrating] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -63,8 +66,8 @@ export default function StoryGeneratorPage() {
     setIsLoading(true);
     setResult(null);
     try {
-      const result = await generateStoriesFromLessonNotes(data);
-      setResult(result);
+      const storyResult = await generateStoriesFromLessonNotes(data);
+      setResult(storyResult);
     } catch (error) {
       console.error(error);
       toast({
@@ -76,6 +79,24 @@ export default function StoryGeneratorPage() {
       setIsLoading(false);
     }
   };
+
+  const handleNarrate = async () => {
+      if(!result?.story) return;
+      setIsNarrating(true);
+      try {
+          const audioResult = await generateAudioFromText(result.story);
+          setResult((prev) => prev ? { ...prev, audioDataUri: audioResult.audioDataUri } : null);
+      } catch (error) {
+          console.error(error);
+          toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: 'Failed to generate audio. Please try again.',
+          });
+      } finally {
+          setIsNarrating(false);
+      }
+  }
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -148,11 +169,19 @@ export default function StoryGeneratorPage() {
 
         <div className="space-y-4">
           <Card className="sticky top-20">
-            <CardHeader>
-              <CardTitle>Generated Story</CardTitle>
-              <CardDescription>
-                Here is the story generated from your lesson notes.
-              </CardDescription>
+            <CardHeader className="flex flex-row justify-between items-start">
+                <div>
+                    <CardTitle>Generated Story</CardTitle>
+                    <CardDescription>
+                        Here is the story generated from your lesson notes.
+                    </CardDescription>
+                </div>
+                {result && !result.audioDataUri && (
+                    <Button onClick={handleNarrate} disabled={isNarrating} variant="outline" size="sm">
+                        {isNarrating ? <Loader2 className="mr-2 size-4 animate-spin"/> : <Volume2 className="mr-2 size-4" />}
+                        Read Aloud
+                    </Button>
+                )}
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[400px] w-full rounded-md border p-4">
@@ -166,6 +195,12 @@ export default function StoryGeneratorPage() {
                             <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
                                 <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="cover" data-ai-hint="story illustration" />
                             </div>
+                        )}
+                        {result.audioDataUri && (
+                            <audio controls autoPlay className="w-full">
+                                <source src={result.audioDataUri} type="audio/wav" />
+                                Your browser does not support the audio element.
+                            </audio>
                         )}
                         <p className="whitespace-pre-wrap leading-relaxed">{result.story}</p>
                     </div>
