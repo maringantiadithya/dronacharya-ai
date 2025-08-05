@@ -426,11 +426,58 @@ export default function WhiteboardPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
                 <Camera className="h-5 w-5" />
-                <CardTitle className="text-lg">Engagement</CardTitle>
+                <CardTitle className="text-lg">Controls</CardTitle>
             </div>
-            <CardDescription>Real-time student engagement.</CardDescription>
+            <CardDescription>AI tools for your whiteboard session.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <p className="font-medium text-sm">Whiteboard Analysis</p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
+                   {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
+                  Analyze
+                </Button>
+                <Button variant="outline" className="w-full" onClick={handleHelp} disabled={isAnalyzing || isGettingHelp}>
+                   {isGettingHelp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
+                  Help Me
+                </Button>
+              </div>
+            </div>
+            {(isAnalyzing || isGettingHelp || analysisResult.text || analysisResult.suggestions) && (
+              <Card>
+                <CardContent className="p-4 space-y-4">
+                  {isAnalyzing || isGettingHelp ? (
+                    <div className="flex items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                    </div>
+                  ) : (
+                    <>
+                      {analysisResult.text && (
+                        <div>
+                          <h4 className="font-semibold mb-2">Transcribed Text:</h4>
+                          <p className="text-sm bg-muted p-2 rounded-md font-mono">{analysisResult.text}</p>
+                        </div>
+                      )}
+                      {analysisResult.suggestions && (
+                         <div>
+                          <h4 className="font-semibold mb-2">Suggestions:</h4>
+                          <ul className="space-y-2">
+                            {analysisResult.suggestions.map((s, i) => (
+                              <li key={i} className="flex items-start gap-2 text-sm">
+                                <Lightbulb className="h-4 w-4 mt-1 flex-shrink-0 text-accent"/>
+                                <span>{s}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+            <Separator />
             <div className="relative aspect-video w-full rounded-md border bg-muted">
               <video
                 ref={videoRef}
@@ -499,53 +546,7 @@ export default function WhiteboardPage() {
               {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
               Generate Quiz
             </Button>
-            <Separator />
-             <div className="space-y-2">
-              <p className="font-medium text-sm">Whiteboard Analysis</p>
-              <div className="flex gap-2">
-                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
-                   {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
-                  Analyze
-                </Button>
-                <Button variant="outline" className="w-full" onClick={handleHelp} disabled={isAnalyzing || isGettingHelp}>
-                   {isGettingHelp ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
-                  Help Me
-                </Button>
-              </div>
-            </div>
-            {(isAnalyzing || isGettingHelp || analysisResult.text || analysisResult.suggestions) && (
-              <Card>
-                <CardContent className="p-4 space-y-4">
-                  {isAnalyzing || isGettingHelp ? (
-                    <div className="flex items-center justify-center">
-                        <Loader2 className="h-6 w-6 animate-spin text-primary"/>
-                    </div>
-                  ) : (
-                    <>
-                      {analysisResult.text && (
-                        <div>
-                          <h4 className="font-semibold mb-2">Transcribed Text:</h4>
-                          <p className="text-sm bg-muted p-2 rounded-md font-mono">{analysisResult.text}</p>
-                        </div>
-                      )}
-                      {analysisResult.suggestions && (
-                         <div>
-                          <h4 className="font-semibold mb-2">Suggestions:</h4>
-                          <ul className="space-y-2">
-                            {analysisResult.suggestions.map((s, i) => (
-                              <li key={i} className="flex items-start gap-2 text-sm">
-                                <Lightbulb className="h-4 w-4 mt-1 flex-shrink-0 text-accent"/>
-                                <span>{s}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            )}
+            
 
           </CardContent>
         </Card>
