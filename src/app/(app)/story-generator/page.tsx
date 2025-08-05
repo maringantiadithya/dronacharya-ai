@@ -165,7 +165,7 @@ export default function StoryGeneratorPage() {
                     <div className='space-y-4'>
                         {result.imageDataUri && (
                             <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
-                                <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="cover" data-ai-hint="story illustration" />
+                                <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="contain" data-ai-hint="story illustration" />
                             </div>
                         )}
                         <p className="whitespace-pre-wrap leading-relaxed">{result.story}</p>
