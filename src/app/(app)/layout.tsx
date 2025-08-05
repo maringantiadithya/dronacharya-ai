@@ -12,6 +12,7 @@ import {
   FileCheck,
   UserPlus,
   LogOut,
+  GraduationCap
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -28,13 +29,15 @@ import {
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Link from 'next/link';
 
 
 function AppSidebar() {
   const pathname = usePathname();
 
   const menuItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+    { href: '/dashboard', label: 'Teacher Dashboard', icon: LayoutGrid },
+    { href: '/student/dashboard', label: 'Student Portal', icon: GraduationCap },
     { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
     { href: '/debugger', label: 'Code Compiler', icon: Code },
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
@@ -68,10 +71,10 @@ function AppSidebar() {
                 isActive={pathname.startsWith(item.href)}
                 tooltip={{ children: item.label }}
               >
-                <a href={item.href}>
+                <Link href={item.href}>
                   <item.icon />
                   <span>{item.label}</span>
-                </a>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
@@ -79,19 +82,19 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="p-2 space-y-2">
-           <div className="p-2 rounded-lg hover:bg-sidebar-accent">
+           <Link href="/login" className="p-2 rounded-lg hover:bg-sidebar-accent block">
               <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
                      <AvatarFallback>N</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-sidebar-foreground">
-                     <button className='flex items-center gap-2'>
+                     <div className='flex items-center gap-2'>
                         <LogOut className='size-4' />
                         <span className="text-sm font-medium">Logout</span>
-                     </button>
+                     </div>
                   </div>
               </div>
-           </div>
+           </Link>
         </div>
       </SidebarFooter>
     </Sidebar>
@@ -99,6 +102,11 @@ function AppSidebar() {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  if (pathname === '/login') {
+    return <>{children}</>;
+  }
+  
   return (
     <SidebarProvider>
       <AppSidebar />

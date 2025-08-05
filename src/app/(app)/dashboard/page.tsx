@@ -10,11 +10,24 @@ import {
   Users,
   CheckSquare,
   UserPlus,
+  GraduationCap
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
 
 const features = [
+   {
+    href: '/dashboard',
+    label: 'Teacher Dashboard',
+    icon: LayoutGrid,
+    description: 'Manage assignments, students, and grades.',
+  },
+  {
+    href: '/student/dashboard',
+    label: 'Student Portal',
+    icon: GraduationCap,
+    description: 'Submit assignments and view grades.',
+  },
   {
     href: '/whiteboard',
     label: 'Whiteboard',
@@ -69,7 +82,7 @@ export default function DashboardPage() {
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-bold font-headline tracking-tight">Teacher Dashboard</h1>
         <p className="text-muted-foreground">Welcome to Dronacharya AI. Here are your tools.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
