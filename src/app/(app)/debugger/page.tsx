@@ -74,7 +74,7 @@ export default function DebuggerPage() {
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">Real-Time Debugging</h1>
+        <h1 className="text-3xl font-bold font-headline tracking-tight">Code Compiler</h1>
         <p className="text-muted-foreground">Find errors in your code and get AI-powered recommendations.</p>
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">

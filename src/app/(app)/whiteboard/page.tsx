@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -10,7 +9,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -22,15 +20,16 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { getSuggestionsFromMistakes } from '@/ai/flows/get-suggestions-from-mistakes';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
-import { Wand2, Eraser } from 'lucide-react';
+import { Wand2, ScanLine, HelpCircle, Bot } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const formSchema = z.object({
-  identifiedMistakes: z.string().min(10, 'Please enter at least 10 characters.'),
+  lessonContext: z.string().min(10, 'Please enter at least 10 characters.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -46,7 +45,7 @@ export default function WhiteboardPage() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      identifiedMistakes: '',
+      lessonContext: '',
     },
   });
 
@@ -58,31 +57,35 @@ export default function WhiteboardPage() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    // Set display size
+    const { width, height } = canvas.getBoundingClientRect();
+    canvas.width = width;
+    canvas.height = height;
+    
     const context = getCanvasContext();
     if (context) {
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.strokeStyle = 'black';
-      context.lineWidth = 5;
+      context.lineWidth = 2;
       context.lineCap = 'round';
       context.lineJoin = 'round';
     }
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
         const rect = canvas!.getBoundingClientRect();
-        const scaleX = canvas!.width / rect.width;
-        const scaleY = canvas!.height / rect.height;
-
+        
         if (event instanceof MouseEvent) {
           return {
-            x: (event.clientX - rect.left) * scaleX,
-            y: (event.clientY - rect.top) * scaleY,
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
           };
         }
         if (event.touches[0]) {
           return {
-            x: (event.touches[0].clientX - rect.left) * scaleX,
-            y: (event.touches[0].clientY - rect.top) * scaleY,
+            x: event.touches[0].clientX - rect.left,
+            y: event.touches[0].clientY - rect.top,
           };
         }
         return { x: 0, y: 0 };
@@ -132,16 +135,7 @@ export default function WhiteboardPage() {
     };
   }, []);
 
-  const clearCanvas = () => {
-    const canvas = canvasRef.current;
-    const context = getCanvasContext();
-    if (canvas && context) {
-      context.fillStyle = 'white';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-    }
-  };
-
-  const onSubmit: SubmitHandler<FormValues> = async (data) => {
+  const handleAnalyze = async (data: FormValues) => {
     setIsLoading(true);
     setSuggestions([]);
     setWhiteboardContent('');
@@ -149,6 +143,7 @@ export default function WhiteboardPage() {
       const canvas = canvasRef.current;
       if (!canvas) {
         toast({ variant: 'destructive', title: 'Error', description: 'Canvas not found.' });
+        setIsLoading(false);
         return;
       }
       const handwritingImage = canvas.toDataURL('image/png');
@@ -159,7 +154,7 @@ export default function WhiteboardPage() {
 
       const suggestionsResult = await getSuggestionsFromMistakes({
         whiteboardContent: textResult.text,
-        identifiedMistakes: data.identifiedMistakes,
+        identifiedMistakes: data.lessonContext,
       });
       setSuggestions(suggestionsResult.suggestions);
 
@@ -174,110 +169,128 @@ export default function WhiteboardPage() {
       setIsLoading(false);
     }
   };
+  
+  const handleHelp = async () => {
+    // Placeholder for help functionality
+    toast({
+        title: 'Help Requested',
+        description: 'This feature is coming soon!',
+    });
+  }
 
   return (
-    <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
-       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">Interactive Whiteboard</h1>
-        <p className="text-muted-foreground">Get AI-powered suggestions based on lesson content and identified mistakes.</p>
-      </div>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Lesson Content</CardTitle>
-                  <CardDescription>
-                    Write on the canvas, describe the mistakes, then get suggestions.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label>Whiteboard Canvas</Label>
-                    <div className="mt-2 rounded-md border bg-white">
-                      <canvas
-                        ref={canvasRef}
-                        width={800}
-                        height={300}
-                        className="w-full touch-none"
-                      />
-                    </div>
-                     <Button type="button" variant="outline" size="sm" onClick={clearCanvas} className="mt-2">
-                      <Eraser className="mr-2 h-4 w-4" />
-                      Clear Canvas
-                    </Button>
-                  </div>
-                  <FormField
-                    control={form.control}
-                    name="identifiedMistakes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Identified Mistakes</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="e.g., Student misspelled 'mitochondria' and confused its function with the nucleus."
-                            className="min-h-[100px] resize-y"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-                <CardFooter>
-                  <Button type="submit" disabled={isLoading}>
-                    <Wand2 className="mr-2 h-4 w-4" />
-                    {isLoading ? 'Getting Suggestions...' : 'Get Suggestions'}
-                  </Button>
-                </CardFooter>
-              </Card>
-            </form>
-          </Form>
+    <div className="grid h-full grid-cols-1 lg:grid-cols-12">
+      <div className="lg:col-span-8 p-4 flex flex-col">
+        <div className="mb-4">
+          <h1 className="text-2xl font-bold font-headline tracking-tight">Live Whiteboard</h1>
+          <p className="text-muted-foreground">Draw on the canvas and use the controls to check for mistakes or ask for help.</p>
         </div>
-
-        <div className="space-y-4">
-          <Card className="sticky top-20">
-            <CardHeader>
-              <CardTitle>AI Suggestions</CardTitle>
-              <CardDescription>
-                Here are some suggestions to help the student improve.
-              </CardDescription>
+        <Card className="flex-grow flex flex-col">
+            <CardHeader className='border-b'>
+                 <Select defaultValue="page1">
+                    <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Page 1" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="page1">Page 1</SelectItem>
+                        <SelectItem value="page2">Page 2</SelectItem>
+                        <SelectItem value="page3">Page 3</SelectItem>
+                    </SelectContent>
+                </Select>
             </CardHeader>
-            <CardContent className="min-h-[300px] space-y-4">
-              {whiteboardContent && (
-                  <div>
-                    <h3 className="font-semibold">Converted Text:</h3>
-                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{whiteboardContent}</p>
-                  </div>
-              )}
-              {isLoading ? (
-                 <div className="flex items-center justify-center h-full">
-                   <Wand2 className="h-8 w-8 animate-pulse text-primary" />
-                 </div>
-              ) : suggestions.length > 0 ? (
-                <div>
-                  <h3 className="font-semibold">Suggestions:</h3>
-                  <ul className="mt-2 space-y-3">
-                    {suggestions.map((suggestion, index) => (
-                      <li key={index} className="flex items-start">
-                        <div className="mr-3 mt-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                          {index + 1}
+          <CardContent className="flex-grow p-0">
+            <canvas
+              ref={canvasRef}
+              className="w-full h-full touch-none"
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="lg:col-span-4 border-l bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col">
+        <Card className="flex-grow">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <Avatar className="h-12 w-12">
+                <AvatarImage src="https://i.pravatar.cc/150?u=a04258114e29026702d" />
+                <AvatarFallback>AM</AvatarFallback>
+              </Avatar>
+              <div>
+                <CardTitle className="text-lg">Adithya Maringanti</CardTitle>
+                <CardDescription>Provide context and analyze your work.</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleAnalyze)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="lessonContext"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Lesson Context</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="e.g., 'Intro to algebra for 7th graders.'"
+                          className="min-h-[100px] resize-y"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button type="submit" disabled={isLoading} className="w-full">
+                  <ScanLine className="mr-2 h-4 w-4" />
+                  {isLoading ? 'Analyzing...' : 'Analyze Board'}
+                </Button>
+              </form>
+            </Form>
+
+            <Button variant="outline" onClick={handleHelp} className="w-full">
+                <HelpCircle className="mr-2 h-4 w-4" />
+                Help Me!
+            </Button>
+            
+            <div className="space-y-2 pt-4">
+                 <h3 className="flex items-center gap-2 font-semibold text-foreground">
+                    <Bot className="h-5 w-5" />
+                    AI Feedback
+                 </h3>
+                 <div className="min-h-[200px] rounded-md border border-dashed bg-card p-4 text-center text-muted-foreground flex flex-col items-center justify-center">
+                    {isLoading ? (
+                        <Wand2 className="h-8 w-8 animate-pulse text-primary" />
+                    ) : suggestions.length > 0 ? (
+                        <div className="text-left w-full space-y-2">
+                             {whiteboardContent && (
+                                <div>
+                                    <h4 className="font-semibold">Converted Text:</h4>
+                                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{whiteboardContent}</p>
+                                </div>
+                            )}
+                            <h4 className="font-semibold">Suggestions:</h4>
+                            <ul className="space-y-2">
+                            {suggestions.map((suggestion, index) => (
+                                <li key={index} className="flex items-start text-sm">
+                                <div className="mr-2 mt-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                                    {index + 1}
+                                </div>
+                                <span className="flex-1">{suggestion}</span>
+                                </li>
+                            ))}
+                            </ul>
                         </div>
-                        <span className="flex-1">{suggestion}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <div className="flex h-full items-center justify-center text-center text-muted-foreground">
-                  <p>Suggestions will appear here once you submit the content.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                    ) : (
+                        <>
+                            <ScanLine className="h-8 w-8 mb-2" />
+                            <p className="text-sm">Draw and click "Analyze" or "Help Me!".</p>
+                        </>
+                    )}
+                 </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

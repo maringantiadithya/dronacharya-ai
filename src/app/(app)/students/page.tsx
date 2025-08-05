@@ -56,7 +56,7 @@ export default function StudentsPage() {
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
         <h1 className="text-3xl font-bold font-headline tracking-tight">
-          Student Management
+          Register Student
         </h1>
         <p className="text-muted-foreground">
           View, add, and manage student accounts.
