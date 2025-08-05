@@ -10,7 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { generateAudioFromText, type GenerateAudioFromTextOutput } from './generate-audio-from-text';
+import { generateAudioFromText } from './generate-audio-from-text';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -71,13 +71,14 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     const [imageResult, audioResult] = await Promise.all([
       (async () => {
         try {
-          return await ai.generate({
+          const result = await ai.generate({
             model: 'googleai/gemini-2.0-flash-preview-image-generation',
             prompt: `A vibrant and whimsical children's book illustration of: ${imagePrompt}`,
             config: {
               responseModalities: ['TEXT', 'IMAGE'],
             },
           });
+          return result.media.url;
         } catch (e) {
           console.error("Image generation failed", e);
           return null; // Don't block the whole flow if image fails
@@ -85,7 +86,8 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
       })(),
       (async () => {
         try {
-          return await generateAudioFromText(story);
+          const result = await generateAudioFromText(story);
+          return result.audioDataUri;
         } catch (e) {
           console.error("Audio generation failed", e);
           return null; // Don't block the whole flow if audio fails
@@ -95,8 +97,8 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     return {
         story,
-        imageDataUri: imageResult?.media.url,
-        audioDataUri: audioResult?.audioDataUri,
+        imageDataUri: imageResult ?? undefined,
+        audioDataUri: audioResult ?? undefined,
     };
   }
 );
