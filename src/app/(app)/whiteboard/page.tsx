@@ -64,7 +64,7 @@ export default function WhiteboardPage() {
       context.fillStyle = 'white';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.strokeStyle = 'black';
-      context.lineWidth = 2;
+      context.lineWidth = 5;
       context.lineCap = 'round';
       context.lineJoin = 'round';
     }
@@ -116,17 +116,33 @@ export default function WhiteboardPage() {
     const resizeObserver = new ResizeObserver(entries => {
         if (!entries || entries.length === 0) return;
         const { width, height } = entries[0].contentRect;
+        const dpr = window.devicePixelRatio || 1;
         if (canvas) {
-            canvas.width = width;
-            canvas.height = height;
+            const currentDrawing = context?.getImageData(0, 0, canvas.width, canvas.height);
+
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
             const ctx = getCanvasContext();
             if(ctx) {
+                ctx.scale(dpr, dpr);
                 ctx.fillStyle = 'white';
                 ctx.fillRect(0, 0, width, height);
                 ctx.strokeStyle = 'black';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 5;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
+
+                if (currentDrawing) {
+                    // Create a temporary canvas to scale the old drawing
+                    const tempCanvas = document.createElement('canvas');
+                    tempCanvas.width = currentDrawing.width;
+                    tempCanvas.height = currentDrawing.height;
+                    const tempCtx = tempCanvas.getContext('2d');
+                    if (tempCtx) {
+                      tempCtx.putImageData(currentDrawing, 0, 0);
+                      ctx.drawImage(tempCanvas, 0, 0, width, height);
+                    }
+                }
             }
         }
     });
@@ -203,7 +219,7 @@ export default function WhiteboardPage() {
   }
 
   return (
-    <div className="grid h-full grid-cols-1 lg:grid-cols-12">
+    <div className="grid h-screen grid-cols-1 lg:grid-cols-12">
       <div className="lg:col-span-8 p-4 flex flex-col">
         <div className="mb-4">
           <h1 className="text-2xl font-bold font-headline tracking-tight">Live Whiteboard</h1>
@@ -231,7 +247,7 @@ export default function WhiteboardPage() {
         </Card>
       </div>
 
-      <div className="lg:col-span-4 border-l bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col">
+      <div className="lg:col-span-4 border-l bg-slate-50/50 dark:bg-slate-900/20 p-4 flex flex-col h-screen overflow-y-auto">
         <Card className="flex-grow">
           <CardHeader>
             <div className="flex items-center gap-3">
