@@ -53,6 +53,12 @@ type HelpResult = {
     explanation?: string;
 }
 
+const OIcon = (props: React.SVGProps<SVGSVGElement>) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M12,2a10,5 0 1,0 0,20a10,5 0 1,0 0,-20" />
+    </svg>
+);
+
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
@@ -453,13 +459,6 @@ export default function WhiteboardPage() {
     return null;
   }
   
-  const OIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12,2a10,5 0 1,0 0,20a10,5 0 1,0 0,-20" />
-    </svg>
-  );
-
-
   return (
     <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 lg:grid-cols-12">
       <div className="lg:col-span-9 p-4 flex flex-col">
