@@ -31,7 +31,6 @@ import { Wand2, ScanLine, HelpCircle, Bot, Video } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   ChartContainer,
   ChartTooltip,
@@ -59,6 +58,7 @@ export default function WhiteboardPage() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [whiteboardContent, setWhiteboardContent] = useState('');
+  const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
@@ -93,6 +93,10 @@ export default function WhiteboardPage() {
   };
 
   useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -115,7 +119,7 @@ export default function WhiteboardPage() {
           clientY = event.clientY;
         } else if (event.touches[0]) {
           clientX = event.touches[0].clientX;
-          clientY = event.clientY;
+          clientY = event.touches[0].clientY;
         } else {
             return { x: 0, y: 0 };
         }
@@ -151,7 +155,6 @@ export default function WhiteboardPage() {
     
     const resizeObserver = new ResizeObserver(entries => {
         if (!entries || entries.length === 0) return;
-        const { width, height } = entries[0].contentRect;
         if(canvas && canvas.parentElement) {
             const dpr = window.devicePixelRatio || 1;
             const currentDrawing = getCanvasContext()?.getImageData(0, 0, canvas.width, canvas.height);
@@ -198,16 +201,16 @@ export default function WhiteboardPage() {
     canvas.addEventListener('touchend', stopDrawing);
 
     return () => {
-      if (canvas.parentElement) {
+      if(canvas?.parentElement) {
         resizeObserver.unobserve(canvas.parentElement);
       }
-      canvas.removeEventListener('mousedown', startDrawing);
-      canvas.removeEventListener('mousemove', draw);
-      canvas.removeEventListener('mouseup', stopDrawing);
-      canvas.removeEventListener('mouseout', stopDrawing);
-      canvas.removeEventListener('touchstart', startDrawing);
-      canvas.removeEventListener('touchmove', draw);
-      canvas.removeEventListener('touchend', stopDrawing);
+      canvas?.removeEventListener('mousedown', startDrawing);
+      canvas?.removeEventListener('mousemove', draw);
+      canvas?.removeEventListener('mouseup', stopDrawing);
+      canvas?.removeEventListener('mouseout', stopDrawing);
+      canvas?.removeEventListener('touchstart', startDrawing);
+      canvas?.removeEventListener('touchmove', draw);
+      canvas?.removeEventListener('touchend', stopDrawing);
     };
   }, []);
 
@@ -245,12 +248,12 @@ export default function WhiteboardPage() {
   }, [toast]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      if (hasCameraPermission && !isProcessing) {
+    let interval: NodeJS.Timeout;
+    if (hasCameraPermission && !isProcessing) {
+       interval = setInterval(() => {
         captureAndAnalyzeEngagement();
-      }
-    }, 5000); // Analyze every 5 seconds
-
+      }, 5000); // Analyze every 5 seconds
+    }
     return () => clearInterval(interval);
   }, [hasCameraPermission, isProcessing]);
 
@@ -344,6 +347,10 @@ export default function WhiteboardPage() {
         title: 'Help Requested',
         description: 'This feature is coming soon!',
     });
+  }
+
+  if (!isMounted) {
+    return null;
   }
 
   return (
