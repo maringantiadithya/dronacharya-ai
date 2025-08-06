@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +18,7 @@ import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Pencil, Eraser, MousePointer, Move, ArrowUpRight, Type, StickyNote, Undo, Redo, Trash2, Copy, MoreVertical, Square, Circle as CircleIcon, Triangle, Diamond, Hexagon, Minus, Star, Cloud, Heart, CheckSquare, XSquare, ArrowLeft, ArrowUp, ArrowDown, ArrowRight, Slash, PencilRuler, Expand } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Pencil, Eraser, MousePointer, Undo, Redo, Trash2 } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -31,7 +31,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
@@ -53,18 +52,24 @@ type HelpResult = {
     explanation?: string;
 }
 
-const OIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12,2a10,5 0 1,0 0,20a10,5 0 1,0 0,-20" />
-    </svg>
-);
+type Point = { x: number; y: number };
+type DrawingPath = {
+  points: Point[];
+  color: string;
+  lineWidth: number;
+};
 
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  
   const isDrawing = useRef(false);
+  const [activeTool, setActiveTool] = useState('pencil');
+  
+  const [drawingHistory, setDrawingHistory] = useState<DrawingPath[]>([]);
+  const [redoStack, setRedoStack] = useState<DrawingPath[]>([]);
 
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
@@ -96,28 +101,92 @@ export default function WhiteboardPage() {
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const getCanvasContext = () => {
+  const getCanvasContext = useCallback(() => {
     const canvas = canvasRef.current;
     return canvas?.getContext('2d');
-  };
+  }, []);
+
+  const redrawCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    const context = getCanvasContext();
+    if (!canvas || !context) return;
+    
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    drawingHistory.forEach(path => {
+        context.strokeStyle = path.color;
+        context.lineWidth = path.lineWidth;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        if (path.points.length > 0) {
+            context.moveTo(path.points[0].x, path.points[0].y);
+            path.points.forEach(point => {
+                context.lineTo(point.x, point.y);
+            });
+            context.stroke();
+        }
+    });
+  }, [getCanvasContext, drawingHistory]);
+
 
   useEffect(() => {
     setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const context = getCanvasContext();
-    if (context) {
-      context.fillStyle = 'white';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.strokeStyle = 'black';
-      context.lineWidth = 2;
-      context.lineCap = 'round';
-      context.lineJoin = 'round';
+    const resizeCanvas = () => {
+        if(canvas.parentElement) {
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+            redrawCanvas();
+        }
     }
+    
+    const resizeObserver = new ResizeObserver(() => {
+        resizeCanvas();
+    });
+
+    if (canvas.parentElement) {
+      resizeObserver.observe(canvas.parentElement);
+    }
+    resizeCanvas();
+
+    return () => {
+      if (canvas.parentElement) {
+        resizeObserver.unobserve(canvas.parentElement);
+      }
+    };
+  }, [isMounted, redrawCanvas]);
+
+  useEffect(() => {
+    redrawCanvas();
+  }, [drawingHistory, redrawCanvas]);
+  
+  const handleUndo = () => {
+    if (drawingHistory.length === 0) return;
+    const lastPath = drawingHistory[drawingHistory.length - 1];
+    setDrawingHistory(drawingHistory.slice(0, -1));
+    setRedoStack(prev => [lastPath, ...prev]);
+  };
+  
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const nextPath = redoStack[0];
+    setRedoStack(redoStack.slice(1));
+    setDrawingHistory(prev => [...prev, nextPath]);
+  };
+  
+  const handleClear = () => {
+      setDrawingHistory([]);
+      setRedoStack([]);
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || activeTool !== 'pencil') return;
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
       const rect = canvas!.getBoundingClientRect();
@@ -137,59 +206,43 @@ export default function WhiteboardPage() {
       };
     };
 
+    let currentPath: DrawingPath | null = null;
+
     const startDrawing = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
       isDrawing.current = true;
       const pos = getMousePos(event);
-      const context = getCanvasContext();
-      context?.beginPath();
-      context?.moveTo(pos.x, pos.y);
+      currentPath = { points: [pos], color: 'black', lineWidth: 2 };
+      setRedoStack([]); // Clear redo stack on new drawing
     };
 
     const draw = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
-      if (!isDrawing.current) return;
+      if (!isDrawing.current || !currentPath) return;
       const pos = getMousePos(event);
+      currentPath.points.push(pos);
+      
       const context = getCanvasContext();
-      context?.lineTo(pos.x, pos.y);
-      context?.stroke();
+      if(context) {
+          context.strokeStyle = currentPath.color;
+          context.lineWidth = currentPath.lineWidth;
+          context.lineCap = 'round';
+          context.lineJoin = 'round';
+          context.beginPath();
+          context.moveTo(currentPath.points[0].x, currentPath.points[0].y);
+          currentPath.points.forEach(p => context.lineTo(p.x, p.y));
+          context.stroke();
+      }
     };
 
     const stopDrawing = () => {
-      isDrawing.current = false;
-      const context = getCanvasContext();
-      context?.closePath();
-    };
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      if (!entries || entries.length === 0) return;
-      if (canvas && canvas.parentElement) {
-        const currentDrawing = getCanvasContext()?.getImageData(
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
-        canvas.width = canvas.parentElement.offsetWidth;
-        canvas.height = canvas.parentElement.offsetHeight;
-        const ctx = getCanvasContext();
-        if (ctx) {
-          ctx.fillStyle = 'white';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.strokeStyle = 'black';
-          ctx.lineWidth = 2;
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          if (currentDrawing) {
-            ctx.putImageData(currentDrawing, 0, 0);
-          }
-        }
+      if (isDrawing.current && currentPath && currentPath.points.length > 1) {
+        setDrawingHistory(prev => [...prev, currentPath!]);
       }
-    });
-
-    if (canvas.parentElement) {
-      resizeObserver.observe(canvas.parentElement);
-    }
+      isDrawing.current = false;
+      currentPath = null;
+      redrawCanvas();
+    };
 
     canvas.addEventListener('mousedown', startDrawing);
     canvas.addEventListener('mousemove', draw);
@@ -200,18 +253,16 @@ export default function WhiteboardPage() {
     canvas.addEventListener('touchend', stopDrawing);
 
     return () => {
-      if (canvas?.parentElement) {
-        resizeObserver.unobserve(canvas.parentElement);
-      }
-      canvas?.removeEventListener('mousedown', startDrawing);
-      canvas?.removeEventListener('mousemove', draw);
-      canvas?.removeEventListener('mouseup', stopDrawing);
-      canvas?.removeEventListener('mouseout', stopDrawing);
-      canvas?.removeEventListener('touchstart', startDrawing);
-      canvas?.removeEventListener('touchmove', draw);
-      canvas?.removeEventListener('touchend', stopDrawing);
+      canvas.removeEventListener('mousedown', startDrawing);
+      canvas.removeEventListener('mousemove', draw);
+      canvas.removeEventListener('mouseup', stopDrawing);
+      canvas.removeEventListener('mouseout', stopDrawing);
+      canvas.removeEventListener('touchstart', startDrawing);
+      canvas.removeEventListener('touchmove', draw);
+      canvas.removeEventListener('touchend', stopDrawing);
     };
-  }, [isMounted]);
+  }, [isMounted, activeTool, getCanvasContext, redrawCanvas]);
+
 
   const startCamera = async () => {
     try {
@@ -312,7 +363,13 @@ export default function WhiteboardPage() {
   };
 
   const handleAnalyze = async () => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current || drawingHistory.length === 0) {
+       toast({
+          title: 'Empty Whiteboard',
+          description: 'Please write something on the whiteboard to analyze.',
+        });
+        return;
+    }
     setIsAnalyzing(true);
     setAnalysisResult(null);
     setHelpResult(null);
@@ -324,7 +381,7 @@ export default function WhiteboardPage() {
       if (!text.trim()) {
         toast({
           title: 'Empty Whiteboard',
-          description: 'Please write something on the whiteboard to analyze.',
+          description: 'The AI could not read any text. Please write clearly.',
         });
         setIsAnalyzing(false);
         return;
@@ -346,7 +403,13 @@ export default function WhiteboardPage() {
   };
 
   const handleGetHelp = async () => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current || drawingHistory.length === 0) {
+        toast({
+          title: 'Empty Whiteboard',
+          description: 'Please write something on the whiteboard to get help.',
+        });
+        return;
+    }
     setIsGettingHelp(true);
     setHelpResult(null);
     setAnalysisResult(null);
@@ -358,7 +421,7 @@ export default function WhiteboardPage() {
       if (!text.trim()) {
         toast({
           title: 'Empty Whiteboard',
-          description: 'Please write something on the whiteboard to get help.',
+          description: 'The AI could not read any text. Please write clearly.',
         });
         setIsGettingHelp(false);
         return;
@@ -464,76 +527,22 @@ export default function WhiteboardPage() {
       <div className="lg:col-span-9 p-4 flex flex-col">
         <Card className="flex-grow flex flex-col border-0 shadow-none">
           <CardContent className="flex-grow p-0 relative rounded-lg border">
-            <canvas ref={canvasRef} className="absolute w-full h-full touch-none" />
+            <canvas ref={canvasRef} className="absolute w-full h-full touch-none bg-white" />
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2">
                 <div className="bg-background rounded-lg shadow-lg p-2 flex items-center gap-2 border">
-                    <Button variant="ghost" size="icon"><Undo className="size-5"/></Button>
-                    <Button variant="ghost" size="icon"><Redo className="size-5"/></Button>
-                    <Button variant="ghost" size="icon"><Trash2 className="size-5"/></Button>
-                    <Button variant="ghost" size="icon"><Copy className="size-5"/></Button>
-                    <Button variant="ghost" size="icon"><MoreVertical className="size-5"/></Button>
+                    <Button variant="ghost" size="icon" onClick={handleUndo} disabled={drawingHistory.length === 0}><Undo className="size-5"/></Button>
+                    <Button variant="ghost" size="icon" onClick={handleRedo} disabled={redoStack.length === 0}><Redo className="size-5"/></Button>
+                    <Button variant="ghost" size="icon" onClick={handleClear}><Trash2 className="size-5"/></Button>
                 </div>
                  <div className="bg-background rounded-lg shadow-lg p-1 flex items-center border">
-                    <ToggleGroup type="single" defaultValue='select' className="flex items-center">
+                    <ToggleGroup type="single" defaultValue='pencil' value={activeTool} onValueChange={(value) => value && setActiveTool(value)} className="flex items-center">
                         <ToggleGroupItem value="select" aria-label="Select" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
                             <MousePointer className="size-5" />
-                        </ToggleGroupItem>
-                        <ToggleGroupItem value="pan" aria-label="Pan" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <Move className="size-5" />
                         </ToggleGroupItem>
                          <ToggleGroupItem value="pencil" aria-label="Pencil" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
                             <Pencil className="size-5" />
                         </ToggleGroupItem>
-                        <ToggleGroupItem value="eraser" aria-label="Eraser" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <Eraser className="size-5" />
-                        </ToggleGroupItem>
-                         <ToggleGroupItem value="line" aria-label="Line" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <ArrowUpRight className="size-5" />
-                        </ToggleGroupItem>
-                         <ToggleGroupItem value="text" aria-label="Text" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <Type className="size-5" />
-                        </ToggleGroupItem>
-                         <ToggleGroupItem value="note" aria-label="Sticky Note" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <StickyNote className="size-5" />
-                        </ToggleGroupItem>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="ghost" className="p-2 h-auto">
-                                    <svg width="20" height="20" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m6 9l6 6l6-6"/></svg>
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="p-1 w-auto" side="top" align="start">
-                               <div className="grid grid-cols-4 gap-1">
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><StickyNote className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 8h.01M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm5 2l3-3l4 4l4-5l2 3v9a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1z"/></svg></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Square className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><CircleIcon className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Triangle className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Diamond className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Hexagon className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><OIcon className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Minus className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Star className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Cloud className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Heart className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><CheckSquare className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><XSquare className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowLeft className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowUp className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowDown className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><ArrowRight className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Slash className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><PencilRuler className="size-5"/></Button>
-                                    <Button variant="ghost" size="icon" className="w-10 h-10"><Expand className="size-5"/></Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
                     </ToggleGroup>
-                 </div>
-                 <div className="bg-background rounded-lg shadow-lg p-1 flex items-center border">
-                     <Button variant="ghost" className="p-2 h-auto">
-                        <svg width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/><path d="M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/></g></svg>
-                     </Button>
                  </div>
             </div>
           </CardContent>
