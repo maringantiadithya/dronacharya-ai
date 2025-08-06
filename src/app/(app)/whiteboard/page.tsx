@@ -116,6 +116,7 @@ export default function WhiteboardPage() {
     context.fillRect(0, 0, canvas.width, canvas.height);
 
     drawingHistory.forEach(path => {
+        if (!path) return;
         context.strokeStyle = path.color;
         context.lineWidth = path.lineWidth;
         context.lineCap = 'round';
@@ -213,7 +214,7 @@ export default function WhiteboardPage() {
       isDrawing.current = true;
       const pos = getMousePos(event);
       currentPath = { points: [pos], color: 'black', lineWidth: 2 };
-      setRedoStack([]); // Clear redo stack on new drawing
+      setRedoStack([]);
     };
 
     const draw = (event: MouseEvent | TouchEvent) => {
@@ -229,9 +230,11 @@ export default function WhiteboardPage() {
           context.lineCap = 'round';
           context.lineJoin = 'round';
           context.beginPath();
-          context.moveTo(currentPath.points[0].x, currentPath.points[0].y);
-          currentPath.points.forEach(p => context.lineTo(p.x, p.y));
-          context.stroke();
+          if (currentPath.points.length > 1) {
+              context.moveTo(currentPath.points[currentPath.points.length -2].x, currentPath.points[currentPath.points.length -2].y);
+              context.lineTo(pos.x, pos.y)
+              context.stroke();
+          }
       }
     };
 
@@ -241,7 +244,6 @@ export default function WhiteboardPage() {
       }
       isDrawing.current = false;
       currentPath = null;
-      redrawCanvas();
     };
 
     canvas.addEventListener('mousedown', startDrawing);
