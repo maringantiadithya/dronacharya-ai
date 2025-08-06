@@ -31,7 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { UploadCloud, File as FileIcon, Loader2, BookCheck, AlertCircle } from 'lucide-react';
+import { UploadCloud, File as FileIcon, Loader2, BookCheck, AlertCircle, XCircle, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gradeAssignment, type GradeAssignmentInput, type GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
 import { Separator } from '@/components/ui/separator';
@@ -44,12 +44,12 @@ const formSchema = z.object({
   studentId: z.string().min(1, 'Student ID is required.'),
   teacherId: z.string().min(1, 'Please select a teacher.'),
   assignmentContext: z.string().min(10, 'Please provide some context for the assignment.'),
-  file: z.any().refine((files) => files?.length === 1, 'Please upload a file.'),
+  file: z.any().refine((files) => files?.[0]?.size > 0, 'Please upload a file.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
-type Teacher = { id: string, name: string };
+type Teacher = { id: string, name: string, email: string };
 
 type GradedSubmission = {
   studentName: string;
@@ -104,6 +104,8 @@ export default function StudentDashboardPage() {
   
   useEffect(() => {
     fetchGradedAssignments();
+    const interval = setInterval(fetchGradedAssignments, 5000); // Poll for new grades
+    return () => clearInterval(interval);
   }, [fetchGradedAssignments]);
 
 
@@ -303,39 +305,61 @@ export default function StudentDashboardPage() {
         {gradedAssignments.length > 0 ? (
             <div className="space-y-6">
                 {gradedAssignments.map((sub, index) => (
-                    <Card key={index}>
+                    <Card key={index} className="overflow-hidden">
                         <CardHeader>
-                            <div className="flex justify-between items-start gap-4">
+                            <div className="flex flex-wrap justify-between items-start gap-4">
                                 <div>
                                     <CardTitle>{sub.assignmentContext}</CardTitle>
                                     <CardDescription>
                                         Submitted on {format(new Date(sub.submittedAt), "PPP")}
                                     </CardDescription>
                                 </div>
-                                <Badge className="text-lg py-1 px-4">{sub.gradingResult.grade}</Badge>
+                                <Badge className="text-lg py-1 px-4 whitespace-nowrap">{sub.gradingResult.grade}</Badge>
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-6">
                              <div>
-                                <h3 className="font-semibold mb-2">Teacher's Feedback</h3>
-                                <p className="text-sm text-muted-foreground p-4 bg-muted rounded-md">{sub.gradingResult.feedback}</p>
+                                <h3 className="font-semibold mb-2 text-base">Teacher's Feedback</h3>
+                                <div className="p-4 bg-muted rounded-md text-sm text-muted-foreground">
+                                    <p className="leading-relaxed">{sub.gradingResult.feedback}</p>
+                                </div>
                              </div>
 
                              {sub.gradingResult.mistakes.length > 0 && (
                                  <div>
-                                    <h3 className="font-semibold mb-2">Detailed Analysis</h3>
+                                    <h3 className="font-semibold mb-3 text-base">Detailed Analysis</h3>
                                      <div className="space-y-4">
                                         {sub.gradingResult.mistakes.map((mistake, mistakeIndex) => (
-                                            <div key={mistakeIndex} className="p-4 border rounded-md">
-                                                <p className="font-mono text-sm text-destructive mb-2">
-                                                    <Badge variant="destructive" className="mr-2">Mistake</Badge>
-                                                    {mistake.error}
-                                                </p>
-                                                <div className="p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800 mb-2">
-                                                    <p className="font-mono text-sm text-green-800 dark:text-green-300">{mistake.correction}</p>
-                                                </div>
-                                                <p className="text-xs text-muted-foreground">{mistake.explanation}</p>
-                                            </div>
+                                            <Card key={mistakeIndex} className="bg-card">
+                                                <CardHeader>
+                                                    <div className="flex items-start gap-3">
+                                                        <div className="flex-shrink-0 mt-1">
+                                                            <XCircle className="size-5 text-destructive"/>
+                                                        </div>
+                                                        <div>
+                                                            <p className="font-semibold">Mistake Found</p>
+                                                            <p className="text-sm font-mono text-destructive">{mistake.error}</p>
+                                                        </div>
+                                                    </div>
+                                                </CardHeader>
+                                                <CardContent className="space-y-4 pl-11">
+                                                    <div>
+                                                        <div className="flex items-start gap-3">
+                                                           <div className="flex-shrink-0 mt-1">
+                                                                <CheckCircle className="size-5 text-green-600"/>
+                                                            </div>
+                                                            <div>
+                                                                <p className="font-semibold">Suggested Correction</p>
+                                                                <p className="text-sm font-mono text-green-700 dark:text-green-400">{mistake.correction}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                     <div>
+                                                        <p className="text-sm font-semibold mb-1">Explanation</p>
+                                                        <p className="text-sm text-muted-foreground">{mistake.explanation}</p>
+                                                    </div>
+                                                </CardContent>
+                                            </Card>
                                         ))}
                                      </div>
                                  </div>
