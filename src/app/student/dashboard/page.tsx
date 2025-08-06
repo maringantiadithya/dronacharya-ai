@@ -33,12 +33,7 @@ import {
 import { UploadCloud, File as FileIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gradeAssignment } from '@/ai/flows/grade-assignment';
-
-const teachers = [
-  { id: 'tea_1', name: 'Mr. Smith' },
-  { id: 'tea_2', name: 'Ms. Jones' },
-  { id: 'tea_3', name: 'Dr. Brown' },
-];
+import { teachers } from '@/lib/data';
 
 const formSchema = z.object({
   studentName: z.string().min(2, 'Name is required.'),
