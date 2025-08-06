@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -31,21 +31,33 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { UploadCloud, File as FileIcon, Loader2 } from 'lucide-react';
+import { UploadCloud, File as FileIcon, Loader2, BookCheck, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gradeAssignment, type GradeAssignmentInput, type GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { format } from 'date-fns';
 
 const formSchema = z.object({
   studentName: z.string().min(2, 'Name is required.'),
   studentId: z.string().min(1, 'Student ID is required.'),
   teacherId: z.string().min(1, 'Please select a teacher.'),
   assignmentContext: z.string().min(10, 'Please provide some context for the assignment.'),
-  file: z.any().refine((files) => files?.length === 1 && files?.[0]?.size > 0, 'Please upload a file.'),
+  file: z.any().refine((files) => files?.length === 1, 'Please upload a file.'),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
 type Teacher = { id: string, name: string };
+
+type GradedSubmission = {
+  studentName: string;
+  studentId: string;
+  assignmentContext: string;
+  submittedAt: string;
+  gradingResult: GradeAssignmentOutput;
+};
 
 function fileToDataUri(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -59,13 +71,9 @@ function fileToDataUri(file: File): Promise<string> {
 export default function StudentDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
+  const [gradedAssignments, setGradedAssignments] = useState<GradedSubmission[]>([]);
   const { toast } = useToast();
   
-  useEffect(() => {
-    const storedTeachers = JSON.parse(localStorage.getItem('teachers') || '[]');
-    setTeachers(storedTeachers);
-  }, []);
-
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -76,6 +84,28 @@ export default function StudentDashboardPage() {
         file: undefined
     }
   });
+  
+  useEffect(() => {
+    const storedTeachers = JSON.parse(localStorage.getItem('teachers') || '[]');
+    setTeachers(storedTeachers);
+  }, []);
+
+  const studentId = form.watch('studentId');
+
+  const fetchGradedAssignments = useCallback(() => {
+    if (studentId) {
+      const gradedKey = `gradedAssignments_${studentId}`;
+      const storedGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]');
+      setGradedAssignments(storedGraded.reverse()); // Show newest first
+    } else {
+      setGradedAssignments([]);
+    }
+  }, [studentId]);
+  
+  useEffect(() => {
+    fetchGradedAssignments();
+  }, [fetchGradedAssignments]);
+
 
   const fileRef = form.register('file');
 
@@ -126,8 +156,8 @@ export default function StudentDashboardPage() {
   const currentFile = form.watch('file')?.[0];
 
   return (
-    <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
-      <div className="mb-8">
+    <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8 space-y-8">
+      <div>
         <h1 className="text-3xl font-bold font-headline tracking-tight">
           Student Portal
         </h1>
@@ -135,6 +165,7 @@ export default function StudentDashboardPage() {
           Welcome! Here you can submit your assignments and view your grades.
         </p>
       </div>
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card>
@@ -180,7 +211,7 @@ export default function StudentDashboardPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Teacher</FormLabel>
-                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value || ''}>
                         <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select your teacher" />
@@ -261,6 +292,68 @@ export default function StudentDashboardPage() {
           </Card>
         </form>
       </Form>
+
+      <Separator />
+
+      <div className="space-y-4">
+        <div className="space-y-1">
+             <h2 className="text-2xl font-bold font-headline">Your Graded Assignments</h2>
+             <p className="text-muted-foreground">Enter your Student ID above to see your graded work.</p>
+        </div>
+        {gradedAssignments.length > 0 ? (
+            <div className="space-y-6">
+                {gradedAssignments.map((sub, index) => (
+                    <Card key={index}>
+                        <CardHeader>
+                            <div className="flex justify-between items-start gap-4">
+                                <div>
+                                    <CardTitle>{sub.assignmentContext}</CardTitle>
+                                    <CardDescription>
+                                        Submitted on {format(new Date(sub.submittedAt), "PPP")}
+                                    </CardDescription>
+                                </div>
+                                <Badge className="text-lg py-1 px-4">{sub.gradingResult.grade}</Badge>
+                            </div>
+                        </CardHeader>
+                        <CardContent className="space-y-6">
+                             <div>
+                                <h3 className="font-semibold mb-2">Teacher's Feedback</h3>
+                                <p className="text-sm text-muted-foreground p-4 bg-muted rounded-md">{sub.gradingResult.feedback}</p>
+                             </div>
+
+                             {sub.gradingResult.mistakes.length > 0 && (
+                                 <div>
+                                    <h3 className="font-semibold mb-2">Detailed Analysis</h3>
+                                     <div className="space-y-4">
+                                        {sub.gradingResult.mistakes.map((mistake, mistakeIndex) => (
+                                            <div key={mistakeIndex} className="p-4 border rounded-md">
+                                                <p className="font-mono text-sm text-destructive mb-2">
+                                                    <Badge variant="destructive" className="mr-2">Mistake</Badge>
+                                                    {mistake.error}
+                                                </p>
+                                                <div className="p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800 mb-2">
+                                                    <p className="font-mono text-sm text-green-800 dark:text-green-300">{mistake.correction}</p>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground">{mistake.explanation}</p>
+                                            </div>
+                                        ))}
+                                     </div>
+                                 </div>
+                             )}
+
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        ) : (
+             <Card className="flex flex-col items-center justify-center text-center text-muted-foreground p-12 border-2 border-dashed">
+                <BookCheck className="size-12 mb-4" />
+                <h3 className="text-lg font-semibold">No Graded Assignments Found</h3>
+                <p>Once your teacher posts your grade, it will appear here.</p>
+            </Card>
+        )}
+      </div>
+
     </div>
   );
 }

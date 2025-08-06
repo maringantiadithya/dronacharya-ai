@@ -23,11 +23,12 @@ import {
 import type { GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
-import { FileText, User, ChevronsRight, Pencil, AlertCircle, Save, X } from 'lucide-react';
+import { FileText, User, ChevronsRight, Pencil, AlertCircle, Save, X, Send } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useToast } from '@/hooks/use-toast';
 
 type Submission = {
   studentName: string;
@@ -43,6 +44,7 @@ export default function AssignmentGraderPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
+    // We reverse it to show the newest submissions first
     const storedSubmissions = JSON.parse(
       localStorage.getItem('submissions') || '[]'
     );
@@ -55,12 +57,14 @@ export default function AssignmentGraderPage() {
   }
 
   const handleUpdateSubmission = (updatedSubmission: Submission) => {
+    // When a submission is updated, we update it in the main list and save back to localStorage
     const updatedSubmissions = submissions.map(sub => 
         sub.studentId === updatedSubmission.studentId && sub.submittedAt === updatedSubmission.submittedAt 
         ? updatedSubmission 
         : sub
     );
     setSubmissions(updatedSubmissions);
+    // Reverse again before saving to keep the original order in storage
     localStorage.setItem('submissions', JSON.stringify(updatedSubmissions.reverse()));
     setSelectedSubmission(updatedSubmission);
   };
@@ -132,7 +136,7 @@ export default function AssignmentGraderPage() {
               </DialogDescription>
               </DialogHeader>
               <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-              {selectedSubmission && <ReviewContent submission={selectedSubmission} onUpdate={handleUpdateSubmission} closeDialog={() => setIsDialogOpen(false)} />}
+              {selectedSubmission && <ReviewContent submission={selectedSubmission} onUpdate={handleUpdateSubmission} />}
               </div>
           </DialogContent>
       </Dialog>
@@ -140,9 +144,9 @@ export default function AssignmentGraderPage() {
   );
 }
 
-function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Submission, onUpdate: (submission: Submission) => void, closeDialog: () => void }) {
-    const { gradingResult } = submission;
-    const [editedGrade, setEditedGrade] = useState(gradingResult.grade);
+function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpdate: (submission: Submission) => void }) {
+    const { toast } = useToast();
+    const [editedGrade, setEditedGrade] = useState(submission.gradingResult.grade);
     const [isEditing, setIsEditing] = useState(false);
     
     const handleSaveChanges = () => {
@@ -155,9 +159,23 @@ function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Subm
         };
         onUpdate(updatedSubmission);
         setIsEditing(false);
-        closeDialog();
     }
+    
+    const handlePostToStudent = () => {
+        const gradedKey = `gradedAssignments_${submission.studentId}`;
+        const existingGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]');
+        
+        // Use submittedAt as a unique identifier for the assignment
+        const updatedGraded = existingGraded.filter((item: Submission) => item.submittedAt !== submission.submittedAt);
+        updatedGraded.push(submission);
 
+        localStorage.setItem(gradedKey, JSON.stringify(updatedGraded));
+
+        toast({
+            title: 'Feedback Posted!',
+            description: `The grade and feedback for ${submission.studentName} has been posted.`,
+        });
+    }
 
     return (
       <div className="space-y-6">
@@ -183,7 +201,7 @@ function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Subm
                             </div>
                         </div>
                     ) : (
-                        <p className="text-5xl font-bold text-primary">{gradingResult.grade}</p>
+                        <p className="text-5xl font-bold text-primary">{submission.gradingResult.grade}</p>
                     )}
                 </CardContent>
             </Card>
@@ -192,7 +210,7 @@ function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Subm
                     <CardTitle className="text-lg">General Feedback</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{gradingResult.feedback}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{submission.gradingResult.feedback}</p>
                 </CardContent>
             </Card>
         </div>
@@ -201,9 +219,9 @@ function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Subm
         
         <div>
             <h3 className="text-xl font-semibold mb-4">Detailed Analysis</h3>
-            {gradingResult.mistakes.length > 0 ? (
+            {submission.gradingResult.mistakes.length > 0 ? (
                  <div className="space-y-4">
-                    {gradingResult.mistakes.map((mistake, index) => (
+                    {submission.gradingResult.mistakes.map((mistake, index) => (
                         <Card key={index} className="bg-card">
                             <CardHeader>
                                 <div className="flex items-center gap-3">
@@ -236,6 +254,12 @@ function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Subm
                 </Alert>
             )}
         </div>
+        <DialogFooter className="sticky bottom-0 bg-background/95 py-4 -mx-6 px-6">
+            <Button onClick={handlePostToStudent}>
+                <Send className="mr-2 h-4 w-4" />
+                Post Feedback to Student
+            </Button>
+        </DialogFooter>
       </div>
     )
 }
