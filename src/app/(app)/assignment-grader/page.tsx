@@ -17,12 +17,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogFooter,
+  DialogClose,
 } from '@/components/ui/dialog';
 import type { GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
 import { formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
-import { FileText, User, ChevronsRight, Pencil, AlertCircle } from 'lucide-react';
+import { FileText, User, ChevronsRight, Pencil, AlertCircle, Save, X } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type Submission = {
   studentName: string;
@@ -35,6 +40,7 @@ type Submission = {
 export default function AssignmentGraderPage() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
     const storedSubmissions = JSON.parse(
@@ -42,6 +48,22 @@ export default function AssignmentGraderPage() {
     );
     setSubmissions(storedSubmissions.reverse());
   }, []);
+  
+  const handleOpenDialog = (submission: Submission) => {
+    setSelectedSubmission(submission);
+    setIsDialogOpen(true);
+  }
+
+  const handleUpdateSubmission = (updatedSubmission: Submission) => {
+    const updatedSubmissions = submissions.map(sub => 
+        sub.studentId === updatedSubmission.studentId && sub.submittedAt === updatedSubmission.submittedAt 
+        ? updatedSubmission 
+        : sub
+    );
+    setSubmissions(updatedSubmissions);
+    localStorage.setItem('submissions', JSON.stringify(updatedSubmissions.reverse()));
+    setSelectedSubmission(updatedSubmission);
+  };
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -84,25 +106,10 @@ export default function AssignmentGraderPage() {
                         </p>
                     </div>
                   </div>
-                  <Dialog>
-                    <DialogTrigger asChild>
-                      <Button onClick={() => setSelectedSubmission(sub)}>
-                        <Pencil className="mr-2 h-4 w-4" />
-                        Review Submission
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
-                      <DialogHeader>
-                        <DialogTitle>Review Assignment</DialogTitle>
-                        <DialogDescription>
-                          AI Grade for {selectedSubmission?.studentName} - {selectedSubmission?.assignmentContext}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="flex-grow overflow-y-auto pr-6 -mr-6">
-                        {selectedSubmission && <ReviewContent submission={selectedSubmission} />}
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                  <Button onClick={() => handleOpenDialog(sub)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Review Submission
+                  </Button>
                 </div>
               ))}
             </div>
@@ -115,22 +122,69 @@ export default function AssignmentGraderPage() {
           )}
         </CardContent>
       </Card>
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+              <DialogHeader>
+              <DialogTitle>Review Assignment</DialogTitle>
+              <DialogDescription>
+                  AI Grade for {selectedSubmission?.studentName} - {selectedSubmission?.assignmentContext}
+              </DialogDescription>
+              </DialogHeader>
+              <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+              {selectedSubmission && <ReviewContent submission={selectedSubmission} onUpdate={handleUpdateSubmission} closeDialog={() => setIsDialogOpen(false)} />}
+              </div>
+          </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function ReviewContent({ submission }: { submission: Submission }) {
+function ReviewContent({ submission, onUpdate, closeDialog }: { submission: Submission, onUpdate: (submission: Submission) => void, closeDialog: () => void }) {
     const { gradingResult } = submission;
+    const [editedGrade, setEditedGrade] = useState(gradingResult.grade);
+    const [isEditing, setIsEditing] = useState(false);
+    
+    const handleSaveChanges = () => {
+        const updatedSubmission = {
+            ...submission,
+            gradingResult: {
+                ...submission.gradingResult,
+                grade: editedGrade,
+            }
+        };
+        onUpdate(updatedSubmission);
+        setIsEditing(false);
+        closeDialog();
+    }
+
 
     return (
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-lg">Overall Grade</CardTitle>
+                    <CardTitle className="text-lg flex justify-between items-center">
+                        <span>Overall Grade</span>
+                         {!isEditing && (
+                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setIsEditing(true)}>
+                                <Pencil className="h-4 w-4" />
+                            </Button>
+                         )}
+                    </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-5xl font-bold text-primary">{gradingResult.grade}</p>
+                    {isEditing ? (
+                        <div className="space-y-4">
+                            <Input value={editedGrade} onChange={(e) => setEditedGrade(e.target.value)} className="text-lg" />
+                            <div className="flex gap-2">
+                                <Button size="sm" onClick={handleSaveChanges}><Save className="mr-2 h-4 w-4"/>Save</Button>
+                                <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}><X className="mr-2 h-4 w-4"/>Cancel</Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-5xl font-bold text-primary">{gradingResult.grade}</p>
+                    )}
                 </CardContent>
             </Card>
             <Card className="md:col-span-2">

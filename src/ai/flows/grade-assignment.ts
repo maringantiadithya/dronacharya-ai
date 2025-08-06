@@ -25,8 +25,8 @@ const MistakeSchema = z.object({
 });
 
 const GradeAssignmentOutputSchema = z.object({
-  grade: z.string().describe("The overall grade for the assignment (e.g., A+, B-, 85%)."),
-  feedback: z.string().describe("General feedback on the student's work."),
+  grade: z.string().describe("The overall grade for the assignment, including a letter and percentage (e.g., A- (92%), B+ (88%))."),
+  feedback: z.string().describe("General, constructive, and encouraging feedback on the student's work."),
   mistakes: z.array(MistakeSchema).describe("A list of specific mistakes found in the assignment."),
 });
 export type GradeAssignmentOutput = z.infer<typeof GradeAssignmentOutputSchema>;
@@ -41,14 +41,14 @@ const prompt = ai.definePrompt({
   name: 'gradeAssignmentPrompt',
   input: { schema: GradeAssignmentInputSchema },
   output: { schema: GradeAssignmentOutputSchema },
-  prompt: `You are an expert teaching assistant responsible for grading student assignments.
+  prompt: `You are an expert, friendly, and encouraging teaching assistant responsible for grading student assignments.
 You will receive the student's submission, along with some context about the assignment.
 
 Your task is to:
 1.  Carefully review the submitted work based on the assignment's context.
-2.  Provide a fair and accurate grade.
-3.  Write constructive overall feedback.
-4.  Identify specific mistakes, provide corrections, and explain the reasoning.
+2.  Provide a fair and accurate grade. The grade must include both a letter grade and a percentile in parentheses, like "B+ (88%)" or "A (95%)".
+3.  Write constructive, positive, and encouraging overall feedback. Start by highlighting what the student did well before suggesting areas for improvement.
+4.  Identify specific mistakes, provide corrections, and explain the reasoning in a helpful way.
 
 If the submission is empty or unreadable, provide a low grade and appropriate feedback.
 
