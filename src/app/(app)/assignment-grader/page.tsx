@@ -1,16 +1,196 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { FileCheck } from 'lucide-react';
+
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import type { GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
+import { formatDistanceToNow } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+import { FileText, User, ChevronsRight, Pencil, AlertCircle } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+
+type Submission = {
+  studentName: string;
+  studentId: string;
+  assignmentContext: string;
+  submittedAt: string;
+  gradingResult: GradeAssignmentOutput;
+};
 
 export default function AssignmentGraderPage() {
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null);
+
+  useEffect(() => {
+    const storedSubmissions = JSON.parse(
+      localStorage.getItem('submissions') || '[]'
+    );
+    setSubmissions(storedSubmissions.reverse());
+  }, []);
+
   return (
-    <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
-      <div className="flex flex-col items-center justify-center h-[50vh] text-center">
-        <FileCheck className="h-12 w-12 mb-4 text-primary animate-pulse" />
-        <h1 className="text-2xl font-bold tracking-tight mb-2">Assignment Grader</h1>
+    <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold font-headline tracking-tight">
+          Assignment Grader
+        </h1>
         <p className="text-muted-foreground">
-          This feature is coming soon.
+          Review, grade, and provide feedback on student submissions.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Submission Queue</CardTitle>
+          <CardDescription>
+            Assignments submitted by students and graded by AI are ready for your review.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {submissions.length > 0 ? (
+            <div className="space-y-4">
+              {submissions.map((sub, index) => (
+                <div key={index} className="flex flex-wrap items-center justify-between gap-4 rounded-md border p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="flex items-center gap-3">
+                        <AvatarIcon studentName={sub.studentName} />
+                        <div>
+                            <p className="font-semibold">{sub.studentName}</p>
+                            <p className="text-sm text-muted-foreground">ID: {sub.studentId}</p>
+                        </div>
+                    </div>
+                    <div className="hidden sm:block">
+                        <ChevronsRight className="text-muted-foreground" />
+                    </div>
+                    <div>
+                        <p className="font-medium">{sub.assignmentContext}</p>
+                        <p className="text-sm text-muted-foreground">
+                            Submitted {formatDistanceToNow(new Date(sub.submittedAt), { addSuffix: true })}
+                        </p>
+                    </div>
+                  </div>
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button onClick={() => setSelectedSubmission(sub)}>
+                        <Pencil className="mr-2 h-4 w-4" />
+                        Review Submission
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+                      <DialogHeader>
+                        <DialogTitle>Review Assignment</DialogTitle>
+                        <DialogDescription>
+                          AI Grade for {selectedSubmission?.studentName} - {selectedSubmission?.assignmentContext}
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="flex-grow overflow-y-auto pr-6 -mr-6">
+                        {selectedSubmission && <ReviewContent submission={selectedSubmission} />}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center text-muted-foreground p-12 border-2 border-dashed rounded-lg">
+                <FileText className="size-12 mb-4" />
+                <h3 className="text-lg font-semibold">No Submissions Yet</h3>
+                <p>When students submit assignments, they will appear here.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
+}
+
+function ReviewContent({ submission }: { submission: Submission }) {
+    const { gradingResult } = submission;
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Overall Grade</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-5xl font-bold text-primary">{gradingResult.grade}</p>
+                </CardContent>
+            </Card>
+            <Card className="md:col-span-2">
+                <CardHeader>
+                    <CardTitle className="text-lg">General Feedback</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{gradingResult.feedback}</p>
+                </CardContent>
+            </Card>
+        </div>
+        
+        <Separator />
+        
+        <div>
+            <h3 className="text-xl font-semibold mb-4">Detailed Analysis</h3>
+            {gradingResult.mistakes.length > 0 ? (
+                 <div className="space-y-4">
+                    {gradingResult.mistakes.map((mistake, index) => (
+                        <Card key={index} className="bg-card">
+                            <CardHeader>
+                                <div className="flex items-center gap-3">
+                                    <Badge variant="destructive">Mistake #{index + 1}</Badge>
+                                    <p className="font-mono text-sm text-destructive">{mistake.error}</p>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                <div>
+                                    <p className="text-sm font-semibold mb-1">Suggested Correction</p>
+                                    <div className="p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800">
+                                        <p className="font-mono text-sm text-green-800 dark:text-green-300">{mistake.correction}</p>
+                                    </div>
+                                </div>
+                                 <div>
+                                    <p className="text-sm font-semibold mb-1">Explanation</p>
+                                    <p className="text-sm text-muted-foreground">{mistake.explanation}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))}
+                 </div>
+            ): (
+                <Alert>
+                    <AlertCircle className="h-4 w-4"/>
+                    <AlertTitle>Excellent Work!</AlertTitle>
+                    <AlertDescription>
+                        The AI did not find any specific mistakes in this submission.
+                    </AlertDescription>
+                </Alert>
+            )}
+        </div>
+      </div>
+    )
+}
+
+function AvatarIcon({ studentName }: {studentName: string}) {
+    const initial = studentName ? studentName.charAt(0).toUpperCase() : '?';
+    return (
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+            <span className="text-xl font-bold">{initial}</span>
+        </div>
+    )
 }

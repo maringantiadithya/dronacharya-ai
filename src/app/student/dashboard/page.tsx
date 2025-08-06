@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/form';
 import { UploadCloud, File as FileIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { gradeAssignment } from '@/ai/flows/grade-assignment';
+import { gradeAssignment, type GradeAssignmentInput, type GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
 
 const formSchema = z.object({
   studentName: z.string().min(2, 'Name is required.'),
@@ -46,6 +46,15 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 type Teacher = { id: string, name: string };
+
+function fileToDataUri(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function StudentDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -64,6 +73,7 @@ export default function StudentDashboardPage() {
         studentId: '',
         teacherId: '',
         assignmentContext: '',
+        file: undefined
     }
   });
 
@@ -71,20 +81,46 @@ export default function StudentDashboardPage() {
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
-    // In a real app, you would post this data to your server.
-    // The server would then call the AI flow.
-    // For this demo, we'll simulate it and show a success message.
-    console.log('Form data:', data);
     
-    // Simulate API call and AI grading
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    try {
+        const fileDataUri = await fileToDataUri(data.file[0]);
 
-    toast({
-        title: 'Assignment Submitted!',
-        description: 'Your assignment has been sent to your teacher for review.',
-    });
-    form.reset();
-    setIsLoading(false);
+        const gradingInput: GradeAssignmentInput = {
+            studentName: data.studentName,
+            studentId: data.studentId,
+            assignmentContext: data.assignmentContext,
+            fileDataUri: fileDataUri,
+        };
+        
+        const gradingResult = await gradeAssignment(gradingInput);
+        
+        // Save submission to local storage for the teacher's portal
+        const submissions = JSON.parse(localStorage.getItem('submissions') || '[]');
+        const newSubmission = {
+            ...data,
+            file: undefined, // Don't store the file itself
+            submittedAt: new Date().toISOString(),
+            gradingResult,
+        };
+        submissions.push(newSubmission);
+        localStorage.setItem('submissions', JSON.stringify(submissions));
+
+        toast({
+            title: 'Assignment Submitted!',
+            description: 'Your assignment has been graded by the AI and sent for teacher review.',
+        });
+        form.reset();
+
+    } catch (error) {
+        console.error("Submission failed", error);
+        toast({
+            variant: 'destructive',
+            title: 'Submission Failed',
+            description: 'There was an error submitting your assignment. Please try again.',
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   const currentFile = form.watch('file')?.[0];
@@ -144,7 +180,7 @@ export default function StudentDashboardPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Teacher</FormLabel>
-                     <Select onValueChange={field.onChange} defaultValue={field.value}>
+                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                         <FormControl>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select your teacher" />
@@ -219,7 +255,7 @@ export default function StudentDashboardPage() {
             <CardFooter>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isLoading ? 'Submitting...' : 'Submit Assignment'}
+                {isLoading ? 'Submitting & Grading...' : 'Submit Assignment'}
               </Button>
             </CardFooter>
           </Card>
