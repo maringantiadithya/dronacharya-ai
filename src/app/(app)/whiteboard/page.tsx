@@ -64,8 +64,9 @@ export default function WhiteboardPage() {
   const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  
   const isDrawing = useRef(false);
+  const currentPathRef = useRef<DrawingPath | null>(null);
+  
   const [activeTool, setActiveTool] = useState('pencil');
   
   const [drawingHistory, setDrawingHistory] = useState<DrawingPath[]>([]);
@@ -106,6 +107,20 @@ export default function WhiteboardPage() {
     return canvas?.getContext('2d');
   }, []);
 
+  const drawPath = (context: CanvasRenderingContext2D, path: DrawingPath) => {
+    if (!path || path.points.length < 1) return;
+    context.strokeStyle = path.color;
+    context.lineWidth = path.lineWidth;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    context.moveTo(path.points[0].x, path.points[0].y);
+    path.points.forEach(point => {
+        context.lineTo(point.x, point.y);
+    });
+    context.stroke();
+  };
+
   const redrawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     const context = getCanvasContext();
@@ -115,21 +130,10 @@ export default function WhiteboardPage() {
     context.fillStyle = 'white';
     context.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawingHistory.forEach(path => {
-        if (!path) return;
-        context.strokeStyle = path.color;
-        context.lineWidth = path.lineWidth;
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-        context.beginPath();
-        if (path.points.length > 0) {
-            context.moveTo(path.points[0].x, path.points[0].y);
-            path.points.forEach(point => {
-                context.lineTo(point.x, point.y);
-            });
-            context.stroke();
-        }
-    });
+    drawingHistory.forEach(path => drawPath(context, path));
+    if (currentPathRef.current) {
+        drawPath(context, currentPathRef.current);
+    }
   }, [getCanvasContext, drawingHistory]);
 
 
@@ -139,9 +143,10 @@ export default function WhiteboardPage() {
     if (!canvas) return;
 
     const resizeCanvas = () => {
-        if(canvas.parentElement) {
-            canvas.width = canvas.parentElement.offsetWidth;
-            canvas.height = canvas.parentElement.offsetHeight;
+        const parent = canvas.parentElement;
+        if(parent) {
+            canvas.width = parent.offsetWidth;
+            canvas.height = parent.offsetHeight;
             redrawCanvas();
         }
     }
@@ -163,8 +168,19 @@ export default function WhiteboardPage() {
   }, [isMounted, redrawCanvas]);
 
   useEffect(() => {
-    redrawCanvas();
-  }, [drawingHistory, redrawCanvas]);
+    let animationFrameId: number;
+
+    const render = () => {
+        redrawCanvas();
+        animationFrameId = requestAnimationFrame(render);
+    }
+    
+    render();
+
+    return () => {
+        cancelAnimationFrame(animationFrameId);
+    }
+  }, [redrawCanvas]);
   
   const handleUndo = () => {
     if (drawingHistory.length === 0) return;
@@ -187,7 +203,7 @@ export default function WhiteboardPage() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || activeTool !== 'pencil') return;
+    if (!canvas || activeTool !== 'pencil' || !isMounted) return;
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
       const rect = canvas!.getBoundingClientRect();
@@ -207,43 +223,27 @@ export default function WhiteboardPage() {
       };
     };
 
-    let currentPath: DrawingPath | null = null;
-
     const startDrawing = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
       isDrawing.current = true;
       const pos = getMousePos(event);
-      currentPath = { points: [pos], color: 'black', lineWidth: 2 };
+      currentPathRef.current = { points: [pos], color: 'black', lineWidth: 2 };
       setRedoStack([]);
     };
 
     const draw = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
-      if (!isDrawing.current || !currentPath) return;
+      if (!isDrawing.current || !currentPathRef.current) return;
       const pos = getMousePos(event);
-      currentPath.points.push(pos);
-      
-      const context = getCanvasContext();
-      if(context) {
-          context.strokeStyle = currentPath.color;
-          context.lineWidth = currentPath.lineWidth;
-          context.lineCap = 'round';
-          context.lineJoin = 'round';
-          context.beginPath();
-          if (currentPath.points.length > 1) {
-              context.moveTo(currentPath.points[currentPath.points.length -2].x, currentPath.points[currentPath.points.length -2].y);
-              context.lineTo(pos.x, pos.y)
-              context.stroke();
-          }
-      }
+      currentPathRef.current.points.push(pos);
     };
 
     const stopDrawing = () => {
-      if (isDrawing.current && currentPath && currentPath.points.length > 1) {
-        setDrawingHistory(prev => [...prev, currentPath!]);
+      if (isDrawing.current && currentPathRef.current && currentPathRef.current.points.length > 1) {
+        setDrawingHistory(prev => [...prev, currentPathRef.current!]);
       }
       isDrawing.current = false;
-      currentPath = null;
+      currentPathRef.current = null;
     };
 
     canvas.addEventListener('mousedown', startDrawing);
@@ -263,7 +263,7 @@ export default function WhiteboardPage() {
       canvas.removeEventListener('touchmove', draw);
       canvas.removeEventListener('touchend', stopDrawing);
     };
-  }, [isMounted, activeTool, getCanvasContext, redrawCanvas]);
+  }, [isMounted, activeTool]);
 
 
   const startCamera = async () => {
@@ -703,3 +703,5 @@ export default function WhiteboardPage() {
     </div>
   );
 }
+
+    
