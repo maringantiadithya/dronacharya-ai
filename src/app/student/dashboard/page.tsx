@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,7 +34,6 @@ import {
 import { UploadCloud, File as FileIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gradeAssignment } from '@/ai/flows/grade-assignment';
-import { teachers } from '@/lib/data';
 
 const formSchema = z.object({
   studentName: z.string().min(2, 'Name is required.'),
@@ -45,9 +45,18 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+type Teacher = { id: string, name: string };
+
 export default function StudentDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const storedTeachers = JSON.parse(localStorage.getItem('teachers') || '[]');
+    setTeachers(storedTeachers);
+  }, []);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {

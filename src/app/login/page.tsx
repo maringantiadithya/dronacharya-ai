@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -20,14 +21,27 @@ import { Logo } from '@/components/logo';
 export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState('student');
+  const [teacherEmail, setTeacherEmail] = useState('');
+  const [teacherName, setTeacherName] = useState('');
+
 
   const handleLogin = () => {
-    // In a real app, you'd handle authentication here.
-    // For now, we'll just redirect based on the selected role.
-    if (role === 'student') {
-      router.push('/student/dashboard');
+    if (role === 'teacher') {
+      const teachers = JSON.parse(localStorage.getItem('teachers') || '[]');
+      const teacherExists = teachers.some((t: any) => t.email === teacherEmail);
+      
+      if (!teacherExists && teacherEmail && teacherName) {
+        const newTeacher = {
+          id: `tea_${Date.now()}`,
+          name: teacherName,
+          email: teacherEmail,
+        };
+        teachers.push(newTeacher);
+        localStorage.setItem('teachers', JSON.stringify(teachers));
+      }
+      router.push('/dashboard');
     } else {
-      router.push('/dashboard'); // Teacher dashboard
+      router.push('/student/dashboard');
     }
   };
 
@@ -83,9 +97,13 @@ export default function LoginPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                 <div className="space-y-2">
+                  <Label htmlFor="teacher-name">Full Name</Label>
+                  <Input id="teacher-name" type="text" placeholder="e.g. John Doe" value={teacherName} onChange={(e) => setTeacherName(e.target.value)} />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="teacher-email">Email</Label>
-                  <Input id="teacher-email" type="email" placeholder="teacher@example.com" />
+                  <Input id="teacher-email" type="email" placeholder="teacher@example.com" value={teacherEmail} onChange={(e) => setTeacherEmail(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="teacher-password">Password</Label>
