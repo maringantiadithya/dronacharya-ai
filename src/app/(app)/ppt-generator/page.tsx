@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -44,7 +45,10 @@ import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   lessonContext: z.string().min(20, 'Please enter at least 20 characters for the lesson context.'),
-  numSlides: z.coerce.number().min(1, 'Please enter at least 1 slide.').max(10, 'You can generate a maximum of 10 slides.'),
+  numSlides: z.coerce
+    .number({ invalid_type_error: 'Please enter a valid number.' })
+    .min(1, 'Please enter at least 1 slide.')
+    .max(10, 'You can generate a maximum of 10 slides.'),
   ageGroup: z.string().nonempty('Please select an age group.'),
 });
 
@@ -125,7 +129,7 @@ export default function PptGeneratorPage() {
                           <FormItem>
                             <FormLabel>Number of Slides</FormLabel>
                             <FormControl>
-                              <Input type="number" min="1" max="10" {...field} />
+                              <Input type="number" min="1" max="10" {...field} onChange={event => field.onChange(+event.target.value)} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
