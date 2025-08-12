@@ -113,16 +113,13 @@ const generatePptFromLessonFlow = ai.defineFlow(
     let finalSlides: Slide[] = generatedSlides.map(s => ({...s})); // Make a mutable copy
 
     if (input.imageSource === 'web') {
-      const references = llmResponse.references || [];
-      const toolCalls = references
-        .filter(ref => ref.toolRequest?.name === 'searchWebForImage')
-        .map(ref => ref.toolRequest!);
+      const toolCalls = llmResponse.references?.filter(ref => ref.toolRequest?.name === 'searchWebForImage').map(ref => ref.toolRequest!) || [];
 
       if (toolCalls.length > 0) {
         toolCalls.forEach(call => {
           // Find the corresponding tool response using the correlationId
-          const toolResponse = references.find(ref => ref.toolRequest?.correlationId === call.correlationId)?.toolResponse;
-          
+          const toolResponse = llmResponse.references?.find(ref => ref.toolRequest?.correlationId === call.correlationId)?.toolResponse;
+
           if (toolResponse?.output) {
             // Find the matching slide in our array
             const slideIndex = finalSlides.findIndex(slide => slide.imagePrompt === call.input.query);
@@ -152,7 +149,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
             });
             return {
               ...slide,
-              imageDataUri: result.media.url,
+              imageDataUri: result.media[0].url,
             };
           } catch (e) {
             console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
@@ -165,7 +162,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
         })
       );
     }
-    
+
     return { slides: finalSlides };
   }
 );
