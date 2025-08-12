@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -183,6 +184,7 @@ export default function PptGeneratorPage() {
                 <div className="flex flex-col items-center justify-center h-[40vh]">
                   <Sparkles className="h-10 w-10 animate-pulse text-primary" />
                   <p className="mt-4 text-muted-foreground">Creating your presentation...</p>
+                  <p className="text-sm text-muted-foreground">(This may take a moment)</p>
                 </div>
               ) : result ? (
                 <Carousel className="w-full">
@@ -190,22 +192,30 @@ export default function PptGeneratorPage() {
                     {result.slides.map((slide, index) => (
                       <CarouselItem key={index}>
                         <div className="p-1">
-                          <Card className="h-[45vh] flex flex-col">
-                            <CardHeader>
-                              <CardTitle className="text-xl">{index + 1}. {slide.title}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="flex-grow space-y-2 text-sm">
-                              <ul className="list-disc pl-5 space-y-2">
+                          <Card className="h-[50vh] flex flex-col overflow-hidden">
+                             <div className="relative w-full h-1/2 bg-muted">
+                                {slide.imageDataUri ? (
+                                    <Image 
+                                        src={slide.imageDataUri} 
+                                        alt={slide.title} 
+                                        layout="fill"
+                                        objectFit="cover"
+                                        data-ai-hint={slide.imagePrompt}
+                                    />
+                                ) : (
+                                    <div className="flex items-center justify-center h-full text-muted-foreground">
+                                        <p>No image generated</p>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex-grow p-4 space-y-2 text-sm flex flex-col">
+                               <CardTitle className="text-lg">{index + 1}. {slide.title}</CardTitle>
+                              <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
                                 {slide.content.map((point, i) => (
                                   <li key={i}>{point}</li>
                                 ))}
                               </ul>
-                              <div className="pt-4">
-                                  <p className="text-xs text-muted-foreground italic">
-                                    Image idea: {slide.imagePrompt}
-                                  </p>
-                              </div>
-                            </CardContent>
+                            </div>
                           </Card>
                         </div>
                       </CarouselItem>

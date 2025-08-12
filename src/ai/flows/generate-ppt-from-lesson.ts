@@ -29,6 +29,7 @@ const SlideSchema = z.object({
   title: z.string().describe('The title of the slide.'),
   content: z.array(z.string()).describe('A list of bullet points for the slide content.'),
   imagePrompt: z.string().describe('A simple, descriptive prompt for an image to illustrate the slide. Should be a single sentence.'),
+  imageDataUri: z.string().optional().describe("A data URI of a generated image for the slide. Format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 
 const GeneratePptOutputSchema = z.object({
@@ -45,7 +46,10 @@ export async function generatePptFromLesson(
 const prompt = ai.definePrompt({
   name: 'generatePptFromLessonPrompt',
   input: { schema: GeneratePptInputSchema },
-  output: { schema: GeneratePptOutputSchema },
+  // We only need the text part from the first LLM call
+  output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
+    slides: z.array(SlideSchema.omit({ imageDataUri: true }))
+  }) },
   prompt: `You are a curriculum designer who creates engaging presentations for children.
 
   Your task is to create a presentation based on the provided lesson context, tailored to the specified age group and number of slides.
@@ -67,7 +71,38 @@ const generatePptFromLessonFlow = ai.defineFlow(
     outputSchema: GeneratePptOutputSchema,
   },
   async (input) => {
+    // 1. Generate the text content and image prompts for all slides
     const { output } = await prompt(input);
-    return output!;
+    if (!output || !output.slides) {
+      throw new Error("Failed to generate slide content.");
+    }
+    
+    // 2. Generate an image for each slide in parallel
+    const slidesWithImages = await Promise.all(
+      output.slides.map(async (slide) => {
+        try {
+          const result = await ai.generate({
+            model: 'googleai/gemini-2.0-flash-preview-image-generation',
+            prompt: slide.imagePrompt,
+            config: {
+              responseModalities: ['TEXT', 'IMAGE'],
+            },
+          });
+          return {
+            ...slide,
+            imageDataUri: result.media.url,
+          };
+        } catch (e) {
+          console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
+          // Return the slide without an image if generation fails
+          return {
+            ...slide,
+            imageDataUri: undefined,
+          };
+        }
+      })
+    );
+
+    return { slides: slidesWithImages };
   }
 );
