@@ -65,12 +65,14 @@ export default function WhiteboardPage() {
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
-  const isDrawing = useRef(false);
   
   const [activeTool, setActiveTool] = useState('pencil');
   
   const [drawingHistory, setDrawingHistory] = useState<DrawingPath[]>([]);
   const [redoStack, setRedoStack] = useState<DrawingPath[]>([]);
+
+  const isDrawing = useRef(false);
+  const currentPath = useRef<DrawingPath | null>(null);
 
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
@@ -134,25 +136,23 @@ export default function WhiteboardPage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    contextRef.current = canvas.getContext('2d');
+    contextRef.current = canvas.getContext('2d', { willReadFrequently: true });
     
     const resizeCanvas = () => {
         const parent = canvas.parentElement;
         if(parent) {
-            canvas.width = parent.offsetWidth;
-            canvas.height = parent.offsetHeight;
+            canvas.width = parent.clientWidth;
+            canvas.height = parent.clientHeight;
             redrawCanvas();
         }
     }
     
-    const resizeObserver = new ResizeObserver(() => {
-        resizeCanvas();
-    });
+    const resizeObserver = new ResizeObserver(resizeCanvas);
 
     if (canvas.parentElement) {
       resizeObserver.observe(canvas.parentElement);
+      resizeCanvas();
     }
-    resizeCanvas();
 
     return () => {
       if (canvas.parentElement) {
@@ -186,65 +186,52 @@ export default function WhiteboardPage() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const context = contextRef.current;
-    if (!canvas || !context || activeTool !== 'pencil' || !isMounted) return;
-
-    let currentPath: DrawingPath | null = null;
+    if (!canvas || activeTool !== 'pencil' || !isMounted) return;
 
     const getMousePos = (event: MouseEvent | TouchEvent) => {
       const rect = canvas!.getBoundingClientRect();
-      let clientX, clientY;
-      if (event instanceof MouseEvent) {
-        clientX = event.clientX;
-        clientY = event.clientY;
-      } else if (event.touches[0]) {
-        clientX = event.touches[0].clientX;
-        clientY = event.touches[0].clientY;
-      } else {
-        return { x: 0, y: 0 };
-      }
-      return {
-        x: clientX - rect.left,
-        y: clientY - rect.top,
-      };
+      const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
+      const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
     };
 
     const startDrawing = (event: MouseEvent | TouchEvent) => {
       event.preventDefault();
+      if (!contextRef.current) return;
       isDrawing.current = true;
       const pos = getMousePos(event);
       
-      currentPath = { points: [pos], color: 'black', lineWidth: 2 };
+      currentPath.current = { points: [pos], color: 'black', lineWidth: 2 };
       setRedoStack([]);
+
+      contextRef.current.beginPath();
+      contextRef.current.moveTo(pos.x, pos.y);
     };
 
     const draw = (event: MouseEvent | TouchEvent) => {
         event.preventDefault();
-        if (!isDrawing.current || !currentPath) return;
+        if (!isDrawing.current || !currentPath.current || !contextRef.current) return;
 
         const pos = getMousePos(event);
-        currentPath.points.push(pos);
+        currentPath.current.points.push(pos);
         
-        context.strokeStyle = currentPath.color;
-        context.lineWidth = currentPath.lineWidth;
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-        context.beginPath();
-        if (currentPath.points.length > 1) {
-          const lastPoint = currentPath.points[currentPath.points.length - 2];
-          context.moveTo(lastPoint.x, lastPoint.y);
-          context.lineTo(pos.x, pos.y);
-          context.stroke();
-        }
+        contextRef.current.lineTo(pos.x, pos.y);
+        contextRef.current.strokeStyle = currentPath.current.color;
+        contextRef.current.lineWidth = currentPath.current.lineWidth;
+        contextRef.current.lineCap = 'round';
+        contextRef.current.lineJoin = 'round';
+        contextRef.current.stroke();
     };
     
     const stopDrawing = () => {
-        if (!isDrawing.current) return;
+        if (!isDrawing.current || !currentPath.current) return;
         isDrawing.current = false;
-        if (currentPath && currentPath.points.length > 1) {
-            setDrawingHistory(prev => [...prev, currentPath!]);
+        
+        if (currentPath.current.points.length > 1) {
+            setDrawingHistory(prev => [...prev, currentPath.current!]);
         }
-        currentPath = null;
+        currentPath.current = null;
+        contextRef.current?.beginPath();
     };
 
     canvas.addEventListener('mousedown', startDrawing);
@@ -264,7 +251,7 @@ export default function WhiteboardPage() {
       canvas.removeEventListener('touchmove', draw);
       canvas.removeEventListener('touchend', stopDrawing);
     };
-  }, [isMounted, activeTool, contextRef, redrawCanvas]);
+  }, [isMounted, activeTool]);
 
 
   const startCamera = async () => {
