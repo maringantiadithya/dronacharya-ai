@@ -64,6 +64,7 @@ export default function WhiteboardPage() {
   const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const contextRef = useRef<CanvasRenderingContext2D | null>(null);
   const isDrawing = useRef(false);
   
   const [activeTool, setActiveTool] = useState('pencil');
@@ -101,42 +102,40 @@ export default function WhiteboardPage() {
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const getCanvasContext = useCallback(() => {
-    const canvas = canvasRef.current;
-    return canvas?.getContext('2d');
-  }, []);
-
-  const drawPath = (context: CanvasRenderingContext2D, path: DrawingPath) => {
-    if (!path || path.points.length < 1) return;
-    context.strokeStyle = path.color;
-    context.lineWidth = path.lineWidth;
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    context.beginPath();
-    context.moveTo(path.points[0].x, path.points[0].y);
-    path.points.forEach(point => {
-        context.lineTo(point.x, point.y);
-    });
-    context.stroke();
-  };
-
   const redrawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
-    const context = getCanvasContext();
+    const context = contextRef.current;
     if (!canvas || !context) return;
     
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = 'white';
     context.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawingHistory.forEach(path => drawPath(context, path));
-  }, [getCanvasContext, drawingHistory]);
+    const drawPath = (path: DrawingPath) => {
+        if (!path || path.points.length < 1) return;
+        context.strokeStyle = path.color;
+        context.lineWidth = path.lineWidth;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        context.moveTo(path.points[0].x, path.points[0].y);
+        path.points.forEach(point => {
+            context.lineTo(point.x, point.y);
+        });
+        context.stroke();
+    };
 
+    drawingHistory.forEach(drawPath);
+  }, [drawingHistory]);
+  
+  
   useEffect(() => {
     setIsMounted(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    contextRef.current = canvas.getContext('2d');
+    
     const resizeCanvas = () => {
         const parent = canvas.parentElement;
         if(parent) {
@@ -187,7 +186,8 @@ export default function WhiteboardPage() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || activeTool !== 'pencil' || !isMounted) return;
+    const context = contextRef.current;
+    if (!canvas || !context || activeTool !== 'pencil' || !isMounted) return;
 
     let currentPath: DrawingPath | null = null;
 
@@ -213,6 +213,13 @@ export default function WhiteboardPage() {
       event.preventDefault();
       isDrawing.current = true;
       const pos = getMousePos(event);
+      context.beginPath();
+      context.moveTo(pos.x, pos.y);
+      context.strokeStyle = 'black';
+      context.lineWidth = 2;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      
       currentPath = { points: [pos], color: 'black', lineWidth: 2 };
       setRedoStack([]);
     };
@@ -222,19 +229,17 @@ export default function WhiteboardPage() {
         if (!isDrawing.current || !currentPath) return;
         const pos = getMousePos(event);
         currentPath.points.push(pos);
-        
-        const context = getCanvasContext();
-        if (context) {
-            redrawCanvas();
-            drawPath(context, currentPath);
-        }
+        context.lineTo(pos.x, pos.y);
+        context.stroke();
     };
     
     const stopDrawing = () => {
-        if (isDrawing.current && currentPath && currentPath.points.length > 1) {
+        if (!isDrawing.current) return;
+        context.closePath();
+        isDrawing.current = false;
+        if (currentPath && currentPath.points.length > 1) {
             setDrawingHistory(prev => [...prev, currentPath!]);
         }
-        isDrawing.current = false;
         currentPath = null;
     };
 
@@ -255,7 +260,7 @@ export default function WhiteboardPage() {
       canvas.removeEventListener('touchmove', draw);
       canvas.removeEventListener('touchend', stopDrawing);
     };
-  }, [isMounted, activeTool, getCanvasContext, redrawCanvas]);
+  }, [isMounted, activeTool]);
 
 
   const startCamera = async () => {
