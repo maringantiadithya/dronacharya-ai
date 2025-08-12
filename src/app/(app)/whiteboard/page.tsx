@@ -107,12 +107,16 @@ export default function WhiteboardPage() {
             const tempCanvas = document.createElement('canvas');
             const tempCtx = tempCanvas.getContext('2d');
             if (tempCtx) {
-              tempCanvas.width = canvas.width;
-              tempCanvas.height = canvas.height;
-              tempCtx.drawImage(canvas, 0, 0);
+              if (canvas.width > 0 && canvas.height > 0) {
+                tempCanvas.width = canvas.width;
+                tempCanvas.height = canvas.height;
+                tempCtx.drawImage(canvas, 0, 0);
+              }
               canvas.width = parent.clientWidth;
               canvas.height = parent.clientHeight;
-              contextRef.current?.drawImage(tempCanvas, 0, 0);
+              if (tempCanvas.width > 0 && tempCanvas.height > 0) {
+                  contextRef.current?.drawImage(tempCanvas, 0, 0);
+              }
               if(contextRef.current){
                   contextRef.current.lineCap = "round";
                   contextRef.current.strokeStyle = "black";
