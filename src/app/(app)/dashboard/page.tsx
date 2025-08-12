@@ -10,7 +10,8 @@ import {
   Users,
   CheckSquare,
   UserPlus,
-  GraduationCap
+  GraduationCap,
+  Presentation,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -51,6 +52,12 @@ const features = [
     label: 'Story Generator',
     icon: BookText,
     description: 'Turn lessons into engaging stories.',
+  },
+  {
+    href: '/ppt-generator',
+    label: 'PPT Generator',
+    icon: Presentation,
+    description: 'Create presentations from lessons.',
   },
   {
     href: '/engagement-monitor',

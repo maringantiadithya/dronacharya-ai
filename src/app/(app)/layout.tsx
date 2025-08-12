@@ -12,7 +12,8 @@ import {
   FileCheck,
   UserPlus,
   LogOut,
-  GraduationCap
+  GraduationCap,
+  Presentation,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -42,6 +43,7 @@ function AppSidebar() {
     { href: '/debugger', label: 'Code Compiler', icon: Code },
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
     { href: '/story-generator', label: 'Story Generator', icon: BookText },
+    { href: '/ppt-generator', label: 'PPT Generator', icon: Presentation },
     { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
     { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
     { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },
