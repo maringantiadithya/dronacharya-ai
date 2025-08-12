@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A lesson to presentation AI agent.
@@ -32,6 +33,7 @@ const SlideSchema = z.object({
   imagePrompt: z.string().describe('A simple, descriptive prompt for an image to illustrate the slide. Should be a single sentence.'),
   imageDataUri: z.string().optional().describe("A data URI of a generated image for the slide. Format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
+export type Slide = z.infer<typeof SlideSchema>;
 
 const GeneratePptOutputSchema = z.object({
   slides: z.array(SlideSchema).describe('An array of generated presentation slides.'),
@@ -111,17 +113,18 @@ const generatePptFromLessonFlow = ai.defineFlow(
     let finalSlides: Slide[];
 
     if (input.imageSource === 'web') {
-      const toolCalls = llmResponse.references
+      const references = llmResponse.references || [];
+      const toolCalls = references
         .filter(ref => ref.toolRequest?.name === 'searchWebForImage')
         .map(ref => ref.toolRequest!);
 
-       finalSlides = generatedSlides.map((slide, index) => {
+       finalSlides = generatedSlides.map((slide) => {
           const matchingToolCall = toolCalls.find(call => call.input.query === slide.imagePrompt);
-          const toolResponse = llmResponse.references.find(ref => ref.toolRequest?.correlationId === matchingToolCall?.correlationId)?.toolResponse;
+          const toolResponse = references.find(ref => ref.toolRequest?.correlationId === matchingToolCall?.correlationId)?.toolResponse;
 
           return {
             ...slide,
-            imageDataUri: toolResponse?.output.imageUrl || `https://placehold.co/600x400.png?text=not-found`,
+            imageDataUri: (toolResponse?.output as any)?.imageUrl || `https://placehold.co/600x400.png?text=not-found`,
           };
        });
 
