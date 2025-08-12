@@ -213,12 +213,6 @@ export default function WhiteboardPage() {
       event.preventDefault();
       isDrawing.current = true;
       const pos = getMousePos(event);
-      context.beginPath();
-      context.moveTo(pos.x, pos.y);
-      context.strokeStyle = 'black';
-      context.lineWidth = 2;
-      context.lineCap = 'round';
-      context.lineJoin = 'round';
       
       currentPath = { points: [pos], color: 'black', lineWidth: 2 };
       setRedoStack([]);
@@ -227,15 +221,25 @@ export default function WhiteboardPage() {
     const draw = (event: MouseEvent | TouchEvent) => {
         event.preventDefault();
         if (!isDrawing.current || !currentPath) return;
+
         const pos = getMousePos(event);
         currentPath.points.push(pos);
-        context.lineTo(pos.x, pos.y);
-        context.stroke();
+        
+        context.strokeStyle = currentPath.color;
+        context.lineWidth = currentPath.lineWidth;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        if (currentPath.points.length > 1) {
+          const lastPoint = currentPath.points[currentPath.points.length - 2];
+          context.moveTo(lastPoint.x, lastPoint.y);
+          context.lineTo(pos.x, pos.y);
+          context.stroke();
+        }
     };
     
     const stopDrawing = () => {
         if (!isDrawing.current) return;
-        context.closePath();
         isDrawing.current = false;
         if (currentPath && currentPath.points.length > 1) {
             setDrawingHistory(prev => [...prev, currentPath!]);
@@ -260,7 +264,7 @@ export default function WhiteboardPage() {
       canvas.removeEventListener('touchmove', draw);
       canvas.removeEventListener('touchend', stopDrawing);
     };
-  }, [isMounted, activeTool]);
+  }, [isMounted, activeTool, contextRef, redrawCanvas]);
 
 
   const startCamera = async () => {
