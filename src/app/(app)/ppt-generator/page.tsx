@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,16 +33,16 @@ import {
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { generatePptFromLesson, type GeneratePptOutput } from '@/ai/flows/generate-ppt-from-lesson';
-import { Presentation, Sparkles, Loader2, Upload, FileText } from 'lucide-react';
+import { generatePptFromLesson, type GeneratePptOutput, type Slide } from '@/ai/flows/generate-ppt-from-lesson';
+import { Presentation, Sparkles, Loader2, FileText, X, Pencil, Trash2 } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  type CarouselApi,
 } from '@/components/ui/carousel';
-import { Separator } from '@/components/ui/separator';
 
 const formSchema = z.object({
   lessonContext: z.string().min(20, 'Please enter at least 20 characters for the lesson context.'),
@@ -58,6 +58,7 @@ type FormValues = z.infer<typeof formSchema>;
 export default function PptGeneratorPage() {
   const [result, setResult] = useState<GeneratePptOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPresenting, setIsPresenting] = useState(false);
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -86,6 +87,16 @@ export default function PptGeneratorPage() {
       setIsLoading(false);
     }
   };
+  
+  const handleStartPresentation = () => {
+    if (result && result.slides.length > 0) {
+      setIsPresenting(true);
+    }
+  };
+
+  if (isPresenting && result) {
+    return <PresentationView slides={result.slides} onExit={() => setIsPresenting(false)} />;
+  }
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -199,8 +210,8 @@ export default function PptGeneratorPage() {
                                         <Image 
                                             src={slide.imageDataUri} 
                                             alt={slide.title} 
-                                            layout="fill"
-                                            objectFit="contain"
+                                            fill
+                                            style={{objectFit: "contain"}}
                                             className="p-2"
                                             data-ai-hint={slide.imagePrompt}
                                         />
@@ -241,7 +252,7 @@ export default function PptGeneratorPage() {
             </CardContent>
              {result && (
               <CardFooter className="flex justify-center">
-                <Button>
+                <Button onClick={handleStartPresentation}>
                   <Presentation className="mr-2 h-4 w-4" />
                   Start Presentation
                 </Button>
@@ -249,6 +260,165 @@ export default function PptGeneratorPage() {
              )}
           </Card>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Full-screen presentation view component
+function PresentationView({ slides, onExit }: { slides: Slide[], onExit: () => void }) {
+  const [api, setApi] = useState<CarouselApi>();
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const contextRef = useRef<CanvasRenderingContext2D | null>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+
+  useEffect(() => {
+    if (!api) return;
+    
+    const handleSelect = () => {
+      setCurrentSlide(api.selectedScrollSnap());
+      clearCanvas();
+    };
+
+    api.on("select", handleSelect);
+    return () => { api.off("select", handleSelect) };
+  }, [api]);
+
+  const setupCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    contextRef.current = canvas.getContext('2d');
+    const parent = canvas.parentElement;
+    if (parent) {
+      canvas.width = parent.clientWidth;
+      canvas.height = parent.clientHeight;
+    }
+    if(contextRef.current) {
+        contextRef.current.strokeStyle = '#ef4444'; // red color
+        contextRef.current.lineWidth = 4;
+        contextRef.current.lineCap = 'round';
+    }
+  }, []);
+
+  useEffect(() => {
+    setupCanvas();
+    window.addEventListener('resize', setupCanvas);
+    return () => window.removeEventListener('resize', setupCanvas);
+  }, [setupCanvas]);
+  
+  const getCoordinates = (event: React.MouseEvent | React.TouchEvent) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { offsetX: 0, offsetY: 0 };
+    const rect = canvas.getBoundingClientRect();
+
+    if (event.nativeEvent instanceof MouseEvent) {
+      return { offsetX: event.nativeEvent.clientX - rect.left, offsetY: event.nativeEvent.clientY - rect.top };
+    }
+    if (event.nativeEvent instanceof TouchEvent && event.nativeEvent.touches.length > 0) {
+      const touch = event.nativeEvent.touches[0];
+      return { offsetX: touch.clientX - rect.left, offsetY: touch.clientY - rect.top };
+    }
+    return { offsetX: 0, offsetY: 0 };
+  };
+
+  const startDrawing = (e: React.MouseEvent | React.TouchEvent) => {
+    const { offsetX, offsetY } = getCoordinates(e);
+    contextRef.current?.beginPath();
+    contextRef.current?.moveTo(offsetX, offsetY);
+    setIsDrawing(true);
+  };
+
+  const stopDrawing = () => {
+    contextRef.current?.closePath();
+    setIsDrawing(false);
+  };
+
+  const draw = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!isDrawing) return;
+    const { offsetX, offsetY } = getCoordinates(e);
+    contextRef.current?.lineTo(offsetX, offsetY);
+    contextRef.current?.stroke();
+  };
+  
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    const context = contextRef.current;
+    if(canvas && context) {
+        context.clearRect(0,0, canvas.width, canvas.height);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+      <div className="flex-grow relative">
+        <Carousel setApi={setApi} className="w-full h-full">
+          <CarouselContent>
+            {slides.map((slide, index) => (
+              <CarouselItem key={index} className="w-full h-full">
+                <div className="w-full h-full p-8">
+                  <Card className="w-full h-full flex flex-col overflow-hidden">
+                     <div className="flex-grow p-6 flex flex-col md:flex-row items-center gap-6">
+                        <div className="md:w-1/2 w-full h-full relative bg-muted rounded-lg overflow-hidden">
+                            {slide.imageDataUri ? (
+                                <Image 
+                                    src={slide.imageDataUri} 
+                                    alt={slide.title} 
+                                    fill
+                                    style={{objectFit: "contain"}}
+                                    className="p-2"
+                                />
+                            ) : (
+                                <div className="flex items-center justify-center h-full text-muted-foreground">
+                                    <p>No image generated</p>
+                                </div>
+                            )}
+                        </div>
+                        <div className="md:w-1/2 w-full h-full flex flex-col space-y-4">
+                            <div className="bg-primary/10 border-l-4 border-primary p-3 rounded-r-lg">
+                                <h3 className="text-3xl font-bold text-primary font-headline">
+                                    {index + 1}. {slide.title}
+                                </h3>
+                            </div>
+                            <ul className="list-disc pl-5 space-y-2 text-lg text-muted-foreground flex-grow">
+                                {slide.content.map((point, i) => (
+                                <li key={i}>{point}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                  </Card>
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <div className="absolute inset-0 pointer-events-none">
+             <canvas 
+                ref={canvasRef}
+                className="w-full h-full pointer-events-auto"
+                onMouseDown={startDrawing}
+                onMouseUp={stopDrawing}
+                onMouseMove={draw}
+                onMouseLeave={stopDrawing}
+                onTouchStart={startDrawing}
+                onTouchEnd={stopDrawing}
+                onTouchMove={draw}
+             />
+          </div>
+          <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 z-10" />
+          <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 z-10" />
+        </Carousel>
+      </div>
+      <div className="bg-background/80 backdrop-blur-sm p-2 flex justify-center items-center gap-4 border-t">
+         <p className="text-sm text-muted-foreground">Slide {currentSlide + 1} of {slides.length}</p>
+         <Button variant="outline" size="icon" onClick={clearCanvas}>
+            <Trash2 className="size-5" />
+            <span className="sr-only">Clear Drawings</span>
+         </Button>
+         <Button variant="destructive" onClick={onExit}>
+            <X className="mr-2"/>
+            Exit Fullscreen
+         </Button>
       </div>
     </div>
   );
