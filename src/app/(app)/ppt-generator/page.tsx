@@ -92,8 +92,8 @@ export default function PptGeneratorPage() {
         <h1 className="text-3xl font-bold font-headline tracking-tight">PPT Generator</h1>
         <p className="text-muted-foreground">Turn your lesson context into an engaging presentation.</p>
       </div>
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+        <div className="lg:col-span-2 space-y-8">
           <Card>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -169,8 +169,6 @@ export default function PptGeneratorPage() {
             </Form>
           </Card>
           
-          <Separator className="my-8" />
-          
           <Card>
             <CardHeader>
               <CardTitle>Upload Your Own PPT</CardTitle>
@@ -193,7 +191,7 @@ export default function PptGeneratorPage() {
 
         </div>
 
-        <div className="sticky top-20 self-start">
+        <div className="lg:col-span-3 sticky top-20 self-start">
           <Card className="min-h-[60vh]">
             <CardHeader>
               <CardTitle>Generated Presentation</CardTitle>
