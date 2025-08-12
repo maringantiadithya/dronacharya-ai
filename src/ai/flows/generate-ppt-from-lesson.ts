@@ -50,7 +50,7 @@ const prompt = ai.definePrompt({
   input: { schema: GeneratePptInputSchema },
   // We only need the text part from the first LLM call
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
-    slides: z.array(SlideSchema.omit({ imageDataUri: true }))
+    slides: z.array(SlideSchema.omit({ imageDataUri: true, imagePrompt: true }))
   }) },
   prompt: `You are a curriculum designer who creates engaging presentations for children.
 
@@ -58,7 +58,6 @@ const prompt = ai.definePrompt({
   For each slide, you need to provide:
   - A clear and concise title.
   - A list of bullet points (3-5 points) that are easy to understand for the target age group.
-  - A simple, one-sentence descriptive prompt that can be used to generate an illustration for the slide.
 
   Lesson Context: {{{lessonContext}}}
   Number of Slides: {{{numSlides}}}
@@ -73,7 +72,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
     outputSchema: GeneratePptOutputSchema,
   },
   async (input) => {
-    // 1. Generate the text content and image prompts for all slides
+    // 1. Generate the text content for all slides
     const llmResponse = await prompt(input);
 
     const generatedSlides = llmResponse.output?.slides;
@@ -81,26 +80,31 @@ const generatePptFromLessonFlow = ai.defineFlow(
       throw new Error("Failed to generate slide content.");
     }
 
-    // 2. Generate an image for each slide based on its imagePrompt
+    // 2. Generate an image for each slide based on its content
     const finalSlides = await Promise.all(
         generatedSlides.map(async (slide) => {
+          // Create a more descriptive prompt from the slide's content
+          const imagePrompt = `An illustration for a presentation slide titled "${slide.title}" about "${input.lessonContext}". Key points: ${slide.content.join(', ')}. Style: Engaging and colorful for ${input.ageGroup} year olds.`;
+
           try {
-            const result = await ai.generate({
+            const { media } = await ai.generate({
               model: 'googleai/gemini-2.0-flash-preview-image-generation',
-              prompt: slide.imagePrompt,
+              prompt: imagePrompt,
               config: {
-                responseModalities: ['TEXT', 'IMAGE'],
+                responseModalities: ['IMAGE'],
               },
             });
             return {
               ...slide,
-              imageDataUri: result.media[0].url,
+              imagePrompt: imagePrompt,
+              imageDataUri: media.url,
             };
           } catch (e) {
-            console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
+            console.error(`Image generation failed for prompt: "${imagePrompt}"`, e);
             // Return the slide without an image if generation fails
             return {
               ...slide,
+              imagePrompt: imagePrompt,
               imageDataUri: undefined,
             };
           }
