@@ -221,13 +221,34 @@ export default function WhiteboardPage() {
     stopCamera();
   }
   
+  const getCanvasImageData = (): string => {
+    const canvas = canvasRef.current;
+    if (!canvas) return '';
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    const tempCtx = tempCanvas.getContext('2d');
+
+    if (tempCtx) {
+        // Fill the background with white
+        tempCtx.fillStyle = 'white';
+        tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        // Draw the original canvas content on top
+        tempCtx.drawImage(canvas, 0, 0);
+    }
+    
+    return tempCanvas.toDataURL('image/png');
+  };
+  
   const handleGenerateQuiz = async () => {
     const dominantEngagement = engagementData.reduce(
       (max, current) => (current.count > max.count ? current : max),
       engagementData[0]
     ).status;
 
-    if (!canvasRef.current) {
+    const handwritingImage = getCanvasImageData();
+    if (!handwritingImage) {
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -238,7 +259,6 @@ export default function WhiteboardPage() {
 
     setIsGeneratingQuiz(true);
     try {
-      const handwritingImage = canvasRef.current.toDataURL('image/png');
       const { text: lessonContent } = await convertHandwritingToText({
         handwritingImage,
       });
@@ -247,7 +267,7 @@ export default function WhiteboardPage() {
          toast({
           variant: 'destructive',
           title: 'Empty Whiteboard',
-          description: 'Please write something on the whiteboard before generating a quiz.',
+          description: 'The AI could not read any text. Please write clearly.',
         });
         setIsGeneratingQuiz(false);
         return;
@@ -275,7 +295,8 @@ export default function WhiteboardPage() {
   };
 
   const handleAnalyze = async () => {
-    if (!canvasRef.current) {
+    const handwritingImage = getCanvasImageData();
+    if (!handwritingImage) {
        toast({
           title: 'Empty Whiteboard',
           description: 'Please write something on the whiteboard to analyze.',
@@ -287,7 +308,6 @@ export default function WhiteboardPage() {
     setHelpResult(null);
 
     try {
-      const handwritingImage = canvasRef.current.toDataURL('image/png');
       const { text } = await convertHandwritingToText({ handwritingImage });
       
       if (!text.trim()) {
@@ -315,7 +335,8 @@ export default function WhiteboardPage() {
   };
 
   const handleGetHelp = async () => {
-    if (!canvasRef.current) {
+    const handwritingImage = getCanvasImageData();
+    if (!handwritingImage) {
         toast({
           title: 'Empty Whiteboard',
           description: 'Please write something on the whiteboard to get help.',
@@ -327,7 +348,6 @@ export default function WhiteboardPage() {
     setAnalysisResult(null);
 
     try {
-      const handwritingImage = canvasRef.current.toDataURL('image/png');
       const { text } = await convertHandwritingToText({ handwritingImage });
 
       if (!text.trim()) {
