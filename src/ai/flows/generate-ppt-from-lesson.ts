@@ -110,7 +110,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
       throw new Error("Failed to generate slide content.");
     }
 
-    let finalSlides: Slide[];
+    let finalSlides: Slide[] = generatedSlides.map(s => ({...s})); // Make a mutable copy
 
     if (input.imageSource === 'web') {
       const references = llmResponse.references || [];
@@ -118,16 +118,26 @@ const generatePptFromLessonFlow = ai.defineFlow(
         .filter(ref => ref.toolRequest?.name === 'searchWebForImage')
         .map(ref => ref.toolRequest!);
 
-       finalSlides = generatedSlides.map((slide) => {
-          const matchingToolCall = toolCalls.find(call => call.input.query === slide.imagePrompt);
-          const toolResponse = references.find(ref => ref.toolRequest?.correlationId === matchingToolCall?.correlationId)?.toolResponse;
-
-          return {
-            ...slide,
-            imageDataUri: (toolResponse?.output as any)?.imageUrl || `https://placehold.co/600x400.png?text=not-found`,
-          };
-       });
-
+      if (toolCalls.length > 0) {
+        toolCalls.forEach(call => {
+          // Find the corresponding tool response using the correlationId
+          const toolResponse = references.find(ref => ref.toolRequest?.correlationId === call.correlationId)?.toolResponse;
+          
+          if (toolResponse?.output) {
+            // Find the matching slide in our array
+            const slideIndex = finalSlides.findIndex(slide => slide.imagePrompt === call.input.query);
+            if (slideIndex !== -1) {
+              finalSlides[slideIndex].imageDataUri = (toolResponse.output as any).imageUrl;
+            }
+          }
+        });
+      }
+      // Set a fallback for any slides that didn't get an image
+      finalSlides.forEach(slide => {
+        if (!slide.imageDataUri) {
+          slide.imageDataUri = `https://placehold.co/600x400.png?text=not-found`;
+        }
+      });
     } else {
       // AI Image Generation Path
       finalSlides = await Promise.all(
