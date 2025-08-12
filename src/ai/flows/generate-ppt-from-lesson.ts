@@ -22,6 +22,7 @@ const GeneratePptInputSchema = z.object({
   ageGroup: z
     .string()
     .describe('The age group the presentation is tailored to (e.g., 5-7, 8-10, 11-13).'),
+  imageSource: z.enum(['ai', 'web']).describe("The source for the slide images: 'ai' for generated or 'web' for searched."),
 });
 export type GeneratePptInput = z.infer<typeof GeneratePptInputSchema>;
 
@@ -43,6 +44,29 @@ export async function generatePptFromLesson(
   return generatePptFromLessonFlow(input);
 }
 
+
+const searchWebForImage = ai.defineTool(
+  {
+    name: 'searchWebForImage',
+    description: 'Searches the web for a real image based on a query and returns a URL.',
+    inputSchema: z.object({
+      query: z.string().describe('The search query for the image.'),
+    }),
+    outputSchema: z.object({
+        imageUrl: z.string().url().describe('The URL of the found image.'),
+    }),
+  },
+  async ({ query }) => {
+    // In a real application, this would call a web search API (e.g., Google Custom Search, Bing).
+    // For this example, we'll return a placeholder image that reflects the query.
+    console.log(`Searching web for: ${query}`);
+    return {
+      imageUrl: `https://placehold.co/600x400.png?text=web-search-result`,
+    };
+  }
+);
+
+
 const prompt = ai.definePrompt({
   name: 'generatePptFromLessonPrompt',
   input: { schema: GeneratePptInputSchema },
@@ -50,6 +74,7 @@ const prompt = ai.definePrompt({
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
     slides: z.array(SlideSchema.omit({ imageDataUri: true }))
   }) },
+  tools: [searchWebForImage],
   prompt: `You are a curriculum designer who creates engaging presentations for children.
 
   Your task is to create a presentation based on the provided lesson context, tailored to the specified age group and number of slides.
@@ -61,6 +86,10 @@ const prompt = ai.definePrompt({
   Lesson Context: {{{lessonContext}}}
   Number of Slides: {{{numSlides}}}
   Age Group: {{{ageGroup}}}
+
+  Image Source Preference: {{{imageSource}}}
+  - If the user prefers 'ai' images, you will just provide the 'imagePrompt' for each slide.
+  - If the user prefers 'web' images, you MUST use the 'searchWebForImage' tool to find a suitable real-world image for EACH slide and pass the 'imagePrompt' as the query.
   `,
 });
 
@@ -72,37 +101,58 @@ const generatePptFromLessonFlow = ai.defineFlow(
   },
   async (input) => {
     // 1. Generate the text content and image prompts for all slides
-    const { output } = await prompt(input);
-    if (!output || !output.slides) {
+    const llmResponse = await prompt(input);
+
+    const generatedSlides = llmResponse.output?.slides;
+    if (!generatedSlides) {
       throw new Error("Failed to generate slide content.");
     }
-    
-    // 2. Generate an image for each slide in parallel
-    const slidesWithImages = await Promise.all(
-      output.slides.map(async (slide) => {
-        try {
-          const result = await ai.generate({
-            model: 'googleai/gemini-2.0-flash-preview-image-generation',
-            prompt: slide.imagePrompt,
-            config: {
-              responseModalities: ['TEXT', 'IMAGE'],
-            },
-          });
-          return {
-            ...slide,
-            imageDataUri: result.media.url,
-          };
-        } catch (e) {
-          console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
-          // Return the slide without an image if generation fails
-          return {
-            ...slide,
-            imageDataUri: undefined,
-          };
-        }
-      })
-    );
 
-    return { slides: slidesWithImages };
+    let finalSlides: Slide[];
+
+    if (input.imageSource === 'web') {
+      const toolCalls = llmResponse.references
+        .filter(ref => ref.toolRequest?.name === 'searchWebForImage')
+        .map(ref => ref.toolRequest!);
+
+       finalSlides = generatedSlides.map((slide, index) => {
+          const matchingToolCall = toolCalls.find(call => call.input.query === slide.imagePrompt);
+          const toolResponse = llmResponse.references.find(ref => ref.toolRequest?.correlationId === matchingToolCall?.correlationId)?.toolResponse;
+
+          return {
+            ...slide,
+            imageDataUri: toolResponse?.output.imageUrl || `https://placehold.co/600x400.png?text=not-found`,
+          };
+       });
+
+    } else {
+      // AI Image Generation Path
+      finalSlides = await Promise.all(
+        generatedSlides.map(async (slide) => {
+          try {
+            const result = await ai.generate({
+              model: 'googleai/gemini-2.0-flash-preview-image-generation',
+              prompt: slide.imagePrompt,
+              config: {
+                responseModalities: ['TEXT', 'IMAGE'],
+              },
+            });
+            return {
+              ...slide,
+              imageDataUri: result.media.url,
+            };
+          } catch (e) {
+            console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
+            // Return the slide without an image if generation fails
+            return {
+              ...slide,
+              imageDataUri: undefined,
+            };
+          }
+        })
+      );
+    }
+    
+    return { slides: finalSlides };
   }
 );
