@@ -168,27 +168,6 @@ export default function PptGeneratorPage() {
               </form>
             </Form>
           </Card>
-          
-          <Card>
-            <CardHeader>
-              <CardTitle>Upload Your Own PPT</CardTitle>
-              <CardDescription>Have a presentation already? Upload it here to present.</CardDescription>
-            </CardHeader>
-            <CardContent>
-               <div className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted">
-                  <Upload className="mx-auto h-8 w-8 text-muted-foreground" />
-                  <p className="mt-2 text-sm text-muted-foreground">Drag & Drop or Click to Upload</p>
-                  <Input type="file" className="absolute w-full h-full opacity-0 cursor-pointer" disabled />
-                </div>
-            </CardContent>
-            <CardFooter>
-              <Button disabled className="w-full">
-                <Presentation className="mr-2 h-4 w-4" />
-                Present Uploaded File
-              </Button>
-            </CardFooter>
-          </Card>
-
         </div>
 
         <div className="lg:col-span-3 sticky top-20 self-start">
