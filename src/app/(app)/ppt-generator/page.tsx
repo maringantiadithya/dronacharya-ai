@@ -193,28 +193,35 @@ export default function PptGeneratorPage() {
                       <CarouselItem key={index}>
                         <div className="p-1">
                           <Card className="h-[50vh] flex flex-col overflow-hidden">
-                             <div className="relative w-full h-1/2 bg-muted">
-                                {slide.imageDataUri ? (
-                                    <Image 
-                                        src={slide.imageDataUri} 
-                                        alt={slide.title} 
-                                        layout="fill"
-                                        objectFit="cover"
-                                        data-ai-hint={slide.imagePrompt}
-                                    />
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-muted-foreground">
-                                        <p>No image generated</p>
+                            <div className="flex-grow p-6 flex flex-col md:flex-row items-center gap-6">
+                                <div className="md:w-1/2 w-full h-full relative bg-muted rounded-lg overflow-hidden">
+                                    {slide.imageDataUri ? (
+                                        <Image 
+                                            src={slide.imageDataUri} 
+                                            alt={slide.title} 
+                                            layout="fill"
+                                            objectFit="contain"
+                                            className="p-2"
+                                            data-ai-hint={slide.imagePrompt}
+                                        />
+                                    ) : (
+                                        <div className="flex items-center justify-center h-full text-muted-foreground">
+                                            <p>No image generated</p>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="md:w-1/2 w-full h-full flex flex-col space-y-4">
+                                    <div className="bg-primary/10 border-l-4 border-primary p-3 rounded-r-lg">
+                                        <h3 className="text-xl font-bold text-primary font-headline">
+                                            {index + 1}. {slide.title}
+                                        </h3>
                                     </div>
-                                )}
-                            </div>
-                            <div className="flex-grow p-4 space-y-2 text-sm flex flex-col">
-                               <CardTitle className="text-lg">{index + 1}. {slide.title}</CardTitle>
-                              <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
-                                {slide.content.map((point, i) => (
-                                  <li key={i}>{point}</li>
-                                ))}
-                              </ul>
+                                    <ul className="list-disc pl-5 space-y-2 text-sm md:text-base text-muted-foreground flex-grow">
+                                        {slide.content.map((point, i) => (
+                                        <li key={i}>{point}</li>
+                                        ))}
+                                    </ul>
+                                </div>
                             </div>
                           </Card>
                         </div>
