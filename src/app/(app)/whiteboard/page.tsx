@@ -18,7 +18,7 @@ import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Pencil, Eraser, MousePointer, Undo, Redo, Trash2 } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -30,8 +30,6 @@ import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { cn } from '@/lib/utils';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -52,27 +50,14 @@ type HelpResult = {
     explanation?: string;
 }
 
-type Point = { x: number; y: number };
-type DrawingPath = {
-  points: Point[];
-  color: string;
-  lineWidth: number;
-};
-
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
-  
-  const [activeTool, setActiveTool] = useState('pencil');
-  
-  const [drawingHistory, setDrawingHistory] = useState<DrawingPath[]>([]);
-  const [redoStack, setRedoStack] = useState<DrawingPath[]>([]);
 
-  const isDrawing = useRef(false);
-  const currentPath = useRef<DrawingPath | null>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
 
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
@@ -104,46 +89,36 @@ export default function WhiteboardPage() {
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const redrawCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const context = contextRef.current;
-    if (!canvas || !context) return;
-    
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = 'white';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    const drawPath = (path: DrawingPath) => {
-        if (!path || path.points.length < 1) return;
-        context.strokeStyle = path.color;
-        context.lineWidth = path.lineWidth;
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-        context.beginPath();
-        context.moveTo(path.points[0].x, path.points[0].y);
-        path.points.forEach(point => {
-            context.lineTo(point.x, point.y);
-        });
-        context.stroke();
-    };
-
-    drawingHistory.forEach(drawPath);
-  }, [drawingHistory]);
-  
-  
   useEffect(() => {
     setIsMounted(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     contextRef.current = canvas.getContext('2d', { willReadFrequently: true });
+    if(contextRef.current){
+        contextRef.current.lineCap = "round";
+        contextRef.current.strokeStyle = "black";
+        contextRef.current.lineWidth = 2;
+    }
     
     const resizeCanvas = () => {
         const parent = canvas.parentElement;
         if(parent) {
-            canvas.width = parent.clientWidth;
-            canvas.height = parent.clientHeight;
-            redrawCanvas();
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            if (tempCtx) {
+              tempCanvas.width = canvas.width;
+              tempCanvas.height = canvas.height;
+              tempCtx.drawImage(canvas, 0, 0);
+              canvas.width = parent.clientWidth;
+              canvas.height = parent.clientHeight;
+              contextRef.current?.drawImage(tempCanvas, 0, 0);
+              if(contextRef.current){
+                  contextRef.current.lineCap = "round";
+                  contextRef.current.strokeStyle = "black";
+                  contextRef.current.lineWidth = 2;
+              }
+            }
         }
     }
     
@@ -159,100 +134,43 @@ export default function WhiteboardPage() {
         resizeObserver.unobserve(canvas.parentElement);
       }
     };
-  }, [isMounted, redrawCanvas]);
-
-  useEffect(() => {
-    redrawCanvas();
-  }, [drawingHistory, redrawCanvas]);
+  }, [isMounted]);
   
-  const handleUndo = () => {
-    if (drawingHistory.length === 0) return;
-    const lastPath = drawingHistory[drawingHistory.length - 1];
-    setDrawingHistory(drawingHistory.slice(0, -1));
-    setRedoStack(prev => [lastPath, ...prev]);
+  const startDrawing = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
+    const { offsetX, offsetY } = getCoordinates(nativeEvent);
+    contextRef.current?.beginPath();
+    contextRef.current?.moveTo(offsetX, offsetY);
+    setIsDrawing(true);
+  };
+
+  const stopDrawing = () => {
+    contextRef.current?.closePath();
+    setIsDrawing(false);
+  };
+
+  const draw = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
+    if (!isDrawing) {
+      return;
+    }
+    const { offsetX, offsetY } = getCoordinates(nativeEvent);
+    contextRef.current?.lineTo(offsetX, offsetY);
+    contextRef.current?.stroke();
   };
   
-  const handleRedo = () => {
-    if (redoStack.length === 0) return;
-    const nextPath = redoStack[0];
-    setRedoStack(redoStack.slice(1));
-    setDrawingHistory(prev => [...prev, nextPath]);
+  const getCoordinates = (event: MouseEvent | TouchEvent) => {
+    if (event instanceof MouseEvent) {
+      return { offsetX: event.offsetX, offsetY: event.offsetY };
+    }
+    if (event.touches && event.touches.length > 0) {
+      const touch = event.touches[0];
+      const rect = (event.target as HTMLElement).getBoundingClientRect();
+      return {
+        offsetX: touch.clientX - rect.left,
+        offsetY: touch.clientY - rect.top,
+      };
+    }
+    return { offsetX: 0, offsetY: 0 };
   };
-  
-  const handleClear = () => {
-      setDrawingHistory([]);
-      setRedoStack([]);
-  }
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || activeTool !== 'pencil' || !isMounted) return;
-
-    const getMousePos = (event: MouseEvent | TouchEvent) => {
-      const rect = canvas!.getBoundingClientRect();
-      const clientX = event instanceof MouseEvent ? event.clientX : event.touches[0].clientX;
-      const clientY = event instanceof MouseEvent ? event.clientY : event.touches[0].clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
-    };
-
-    const startDrawing = (event: MouseEvent | TouchEvent) => {
-      event.preventDefault();
-      if (!contextRef.current) return;
-      isDrawing.current = true;
-      const pos = getMousePos(event);
-      
-      currentPath.current = { points: [pos], color: 'black', lineWidth: 2 };
-      setRedoStack([]);
-
-      contextRef.current.beginPath();
-      contextRef.current.moveTo(pos.x, pos.y);
-    };
-
-    const draw = (event: MouseEvent | TouchEvent) => {
-        event.preventDefault();
-        if (!isDrawing.current || !currentPath.current || !contextRef.current) return;
-
-        const pos = getMousePos(event);
-        currentPath.current.points.push(pos);
-        
-        contextRef.current.lineTo(pos.x, pos.y);
-        contextRef.current.strokeStyle = currentPath.current.color;
-        contextRef.current.lineWidth = currentPath.current.lineWidth;
-        contextRef.current.lineCap = 'round';
-        contextRef.current.lineJoin = 'round';
-        contextRef.current.stroke();
-    };
-    
-    const stopDrawing = () => {
-        if (!isDrawing.current || !currentPath.current) return;
-        isDrawing.current = false;
-        
-        if (currentPath.current.points.length > 1) {
-            setDrawingHistory(prev => [...prev, currentPath.current!]);
-        }
-        currentPath.current = null;
-        contextRef.current?.beginPath();
-    };
-
-    canvas.addEventListener('mousedown', startDrawing);
-    canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', stopDrawing);
-    canvas.addEventListener('mouseout', stopDrawing);
-    canvas.addEventListener('touchstart', startDrawing, { passive: false });
-    canvas.addEventListener('touchmove', draw, { passive: false });
-    canvas.addEventListener('touchend', stopDrawing);
-
-    return () => {
-      canvas.removeEventListener('mousedown', startDrawing);
-      canvas.removeEventListener('mousemove', draw);
-      canvas.removeEventListener('mouseup', stopDrawing);
-      canvas.removeEventListener('mouseout', stopDrawing);
-      canvas.removeEventListener('touchstart', startDrawing);
-      canvas.removeEventListener('touchmove', draw);
-      canvas.removeEventListener('touchend', stopDrawing);
-    };
-  }, [isMounted, activeTool]);
-
 
   const startCamera = async () => {
     try {
@@ -353,7 +271,7 @@ export default function WhiteboardPage() {
   };
 
   const handleAnalyze = async () => {
-    if (!canvasRef.current || drawingHistory.length === 0) {
+    if (!canvasRef.current) {
        toast({
           title: 'Empty Whiteboard',
           description: 'Please write something on the whiteboard to analyze.',
@@ -393,7 +311,7 @@ export default function WhiteboardPage() {
   };
 
   const handleGetHelp = async () => {
-    if (!canvasRef.current || drawingHistory.length === 0) {
+    if (!canvasRef.current) {
         toast({
           title: 'Empty Whiteboard',
           description: 'Please write something on the whiteboard to get help.',
@@ -517,24 +435,17 @@ export default function WhiteboardPage() {
       <div className="lg:col-span-9 p-4 flex flex-col">
         <Card className="flex-grow flex flex-col border-0 shadow-none">
           <CardContent className="flex-grow p-0 relative rounded-lg border">
-            <canvas ref={canvasRef} className="absolute w-full h-full touch-none bg-white" />
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2">
-                <div className="bg-background rounded-lg shadow-lg p-2 flex items-center gap-2 border">
-                    <Button variant="ghost" size="icon" onClick={handleUndo} disabled={drawingHistory.length === 0}><Undo className="size-5"/></Button>
-                    <Button variant="ghost" size="icon" onClick={handleRedo} disabled={redoStack.length === 0}><Redo className="size-5"/></Button>
-                    <Button variant="ghost" size="icon" onClick={handleClear}><Trash2 className="size-5"/></Button>
-                </div>
-                 <div className="bg-background rounded-lg shadow-lg p-1 flex items-center border">
-                    <ToggleGroup type="single" defaultValue='pencil' value={activeTool} onValueChange={(value) => value && setActiveTool(value)} className="flex items-center">
-                        <ToggleGroupItem value="select" aria-label="Select" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <MousePointer className="size-5" />
-                        </ToggleGroupItem>
-                         <ToggleGroupItem value="pencil" aria-label="Pencil" className="p-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground">
-                            <Pencil className="size-5" />
-                        </ToggleGroupItem>
-                    </ToggleGroup>
-                 </div>
-            </div>
+            <canvas 
+              ref={canvasRef} 
+              className="absolute w-full h-full touch-none bg-white"
+              onMouseDown={startDrawing}
+              onMouseUp={stopDrawing}
+              onMouseMove={draw}
+              onMouseOut={stopDrawing}
+              onTouchStart={startDrawing}
+              onTouchEnd={stopDrawing}
+              onTouchMove={draw}
+            />
           </CardContent>
         </Card>
       </div>
