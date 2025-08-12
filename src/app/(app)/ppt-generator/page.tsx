@@ -43,7 +43,6 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
@@ -53,7 +52,6 @@ const formSchema = z.object({
     .min(1, 'Please enter at least 1 slide.')
     .max(10, 'You can generate a maximum of 10 slides.'),
   ageGroup: z.string().nonempty('Please select an age group.'),
-  imageSource: z.enum(['ai', 'web'], { required_error: 'Please select an image source.' }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -70,7 +68,6 @@ export default function PptGeneratorPage() {
       lessonContext: '',
       numSlides: 5,
       ageGroup: '8-10',
-      imageSource: 'ai',
     },
   });
 
@@ -174,36 +171,6 @@ export default function PptGeneratorPage() {
                         )}
                       />
                   </div>
-                   <FormField
-                    control={form.control}
-                    name="imageSource"
-                    render={({ field }) => (
-                      <FormItem className="space-y-3">
-                        <FormLabel>Image Source</FormLabel>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex space-x-4"
-                          >
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="ai" id="ai" />
-                              </FormControl>
-                              <Label htmlFor="ai">AI Generated</Label>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-2 space-y-0">
-                              <FormControl>
-                                <RadioGroupItem value="web" id="web" />
-                              </FormControl>
-                              <Label htmlFor="web">Web Search</Label>
-                            </FormItem>
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
                 </CardContent>
                 <CardFooter>
                   <Button type="submit" disabled={isLoading} className="w-full">
