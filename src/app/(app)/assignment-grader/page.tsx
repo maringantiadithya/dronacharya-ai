@@ -226,18 +226,18 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
                             <CardHeader>
                                 <div className="flex items-center gap-3">
                                     <Badge variant="destructive">Mistake #{index + 1}</Badge>
-                                    <p className="font-mono text-sm text-destructive">{mistake.error}</p>
+                                    <div className="font-mono text-sm text-destructive">{mistake.error}</div>
                                 </div>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 <div>
-                                    <p className="text-sm font-semibold mb-1">Suggested Correction</p>
+                                    <div className="text-sm font-semibold mb-1">Suggested Correction</div>
                                     <div className="p-3 rounded-md bg-green-50 border border-green-200 dark:bg-green-900/20 dark:border-green-800">
                                         <p className="font-mono text-sm text-green-800 dark:text-green-300">{mistake.correction}</p>
                                     </div>
                                 </div>
                                  <div>
-                                    <p className="text-sm font-semibold mb-1">Explanation</p>
+                                    <div className="text-sm font-semibold mb-1">Explanation</div>
                                     <p className="text-sm text-muted-foreground">{mistake.explanation}</p>
                                 </div>
                             </CardContent>
