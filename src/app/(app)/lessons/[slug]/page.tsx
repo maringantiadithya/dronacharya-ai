@@ -10,13 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ChevronLeft, ChevronRight, X, Languages, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { translateText } from '@/ai/flows/translate-text';
 import { useToast } from '@/hooks/use-toast';
 
@@ -29,7 +22,6 @@ export default function LessonPage() {
   const [lesson, setLesson] = useState<Lesson | undefined>(undefined);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [translatedContent, setTranslatedContent] = useState<string | null>(null);
-  const [selectedLanguage, setSelectedLanguage] = useState('Hindi');
   const [isTranslating, setIsTranslating] = useState(false);
   const { toast } = useToast();
 
@@ -76,9 +68,10 @@ export default function LessonPage() {
 
     setIsTranslating(true);
     try {
+      // For now, we'll hardcode a language. In a real app, this would come from a user setting.
       const result = await translateText({
         textToTranslate: originalContent,
-        targetLanguage: selectedLanguage,
+        targetLanguage: 'Hindi',
       });
       setTranslatedContent(result.translatedText);
     } catch (error) {
@@ -113,18 +106,6 @@ export default function LessonPage() {
           <p className="text-muted-foreground">{lesson.subject}</p>
         </div>
          <div className="flex items-center gap-2">
-           <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-              <SelectTrigger className="w-[120px]">
-                <SelectValue placeholder="Language" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Hindi">Hindi</SelectItem>
-                <SelectItem value="Punjabi">Punjabi</SelectItem>
-                <SelectItem value="Tamil">Tamil</SelectItem>
-                <SelectItem value="Bengali">Bengali</SelectItem>
-                <SelectItem value="Telugu">Telugu</SelectItem>
-              </SelectContent>
-            </Select>
             <Button variant="outline" onClick={handleTranslate} disabled={isTranslating}>
               {isTranslating ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

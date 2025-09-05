@@ -31,7 +31,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { UploadCloud, File as FileIcon, Loader2, BookCheck, AlertCircle, XCircle, CheckCircle } from 'lucide-react';
+import { UploadCloud, File as FileIcon, Loader2, BookCheck, AlertCircle, XCircle, CheckCircle, Languages } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gradeAssignment, type GradeAssignmentInput, type GradeAssignmentOutput } from '@/ai/flows/grade-assignment';
 import { Separator } from '@/components/ui/separator';
@@ -159,13 +159,31 @@ export default function StudentDashboardPage() {
 
   return (
     <div className="container mx-auto max-w-4xl p-4 sm:p-6 lg:p-8 space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold font-headline tracking-tight">
-          Student Portal
-        </h1>
-        <p className="text-muted-foreground">
-          Welcome! Here you can submit your assignments and view your grades.
-        </p>
+      <div className="flex flex-wrap justify-between items-start gap-4">
+        <div>
+          <h1 className="text-3xl font-bold font-headline tracking-tight">
+            Student Portal
+          </h1>
+          <p className="text-muted-foreground">
+            Welcome! Here you can submit your assignments and view your grades.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+            <Languages className="h-5 w-5 text-muted-foreground"/>
+            <Select defaultValue="English">
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Language" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="English">English</SelectItem>
+                <SelectItem value="Hindi">Hindi</SelectItem>
+                <SelectItem value="Punjabi">Punjabi</SelectItem>
+                <SelectItem value="Tamil">Tamil</SelectItem>
+                <SelectItem value="Bengali">Bengali</SelectItem>
+                <SelectItem value="Telugu">Telugu</SelectItem>
+              </SelectContent>
+            </Select>
+        </div>
       </div>
 
       <Form {...form}>
