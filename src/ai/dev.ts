@@ -12,3 +12,4 @@ import '@/ai/flows/analyze-whiteboard-for-mistakes.ts';
 import '@/ai/flows/grade-assignment.ts';
 import '@/ai/flows/generate-ppt-from-lesson.ts';
 import '@/ai/flows/generate-lesson-from-topic.ts';
+import '@/ai/flows/translate-text.ts';
