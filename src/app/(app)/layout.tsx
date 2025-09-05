@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePathname } from 'next/navigation';
@@ -14,6 +15,7 @@ import {
   LogOut,
   GraduationCap,
   Presentation,
+  Library,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -39,6 +41,7 @@ function AppSidebar() {
   const menuItems = [
     { href: '/dashboard', label: 'Teacher Dashboard', icon: LayoutGrid },
     { href: '/student/dashboard', label: 'Student Portal', icon: GraduationCap },
+    { href: '/lessons', label: 'Interactive Lessons', icon: Library },
     { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
     { href: '/debugger', label: 'Code Compiler', icon: Code },
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
@@ -113,7 +116,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6 md:justify-end">
+        <header className="flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:justify-end">
           <SidebarTrigger className="md:hidden" />
         </header>
         <main className="flex-1 overflow-y-auto">{children}</main>

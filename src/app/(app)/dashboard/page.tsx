@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -12,6 +13,7 @@ import {
   UserPlus,
   GraduationCap,
   Presentation,
+  Library,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -28,6 +30,12 @@ const features = [
     label: 'Student Portal',
     icon: GraduationCap,
     description: 'Submit assignments and view grades.',
+  },
+   {
+    href: '/lessons',
+    label: 'Interactive Lessons',
+    icon: Library,
+    description: 'Engage students with structured, visual lessons.',
   },
   {
     href: '/whiteboard',

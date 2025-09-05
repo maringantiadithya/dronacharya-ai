@@ -1,0 +1,75 @@
+
+import Link from 'next/link';
+import Image from 'next/image';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { lessons } from '@/lib/lessons-data';
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+export default function LessonsPage() {
+  const subjects = [...new Set(lessons.map((lesson) => lesson.subject))];
+
+  return (
+    <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold font-headline tracking-tight">
+          Interactive Lessons
+        </h1>
+        <p className="text-muted-foreground">
+          Explore structured, visually-rich lessons across various subjects.
+        </p>
+      </div>
+
+      <div className="space-y-12">
+        {subjects.map((subject) => (
+          <section key={subject}>
+            <h2 className="text-2xl font-bold font-headline mb-4 pb-2 border-b">
+              {subject}
+            </h2>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {lessons
+                .filter((lesson) => lesson.subject === subject)
+                .map((lesson) => (
+                  <Card key={lesson.slug} className="flex flex-col h-full transform-gpu transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-xl">
+                    <CardHeader>
+                      <div className="relative aspect-video w-full mb-4">
+                        <Image
+                          src={lesson.imageUrl}
+                          alt={lesson.title}
+                          fill
+                          className="rounded-lg object-cover"
+                          data-ai-hint={lesson.imageAiHint}
+                        />
+                      </div>
+                      <CardTitle>{lesson.title}</CardTitle>
+                      <CardDescription>{lesson.description}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-grow">
+                       <div className="flex flex-wrap gap-2">
+                            {lesson.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                       </div>
+                    </CardContent>
+                    <CardFooter>
+                       <Button asChild className="w-full">
+                         <Link href={`/lessons/${lesson.slug}`}>
+                            Start Lesson <ArrowRight className="ml-2"/>
+                         </Link>
+                       </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
