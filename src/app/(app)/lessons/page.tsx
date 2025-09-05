@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -10,11 +13,21 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { lessons } from '@/lib/lessons-data';
+import { lessons as defaultLessons, type Lesson } from '@/lib/lessons-data';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function LessonsPage() {
+  const [lessons, setLessons] = useState<Lesson[]>(defaultLessons);
+
+  useEffect(() => {
+    // In a real app, you might fetch this from a database.
+    // For our offline-first demo, we check localStorage.
+    const customLessons = JSON.parse(localStorage.getItem('customLessons') || '[]');
+    // We show custom lessons first
+    setLessons([...customLessons, ...defaultLessons]);
+  }, []);
+
   const subjects = [...new Set(lessons.map((lesson) => lesson.subject))];
 
   return (

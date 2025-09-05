@@ -16,6 +16,7 @@ import {
   GraduationCap,
   Presentation,
   Library,
+  PlusSquare,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -42,6 +43,7 @@ function AppSidebar() {
     { href: '/dashboard', label: 'Teacher Dashboard', icon: LayoutGrid },
     { href: '/student/dashboard', label: 'Student Portal', icon: GraduationCap },
     { href: '/lessons', label: 'Interactive Lessons', icon: Library },
+    { href: '/lesson-creator', label: 'Lesson Creator', icon: PlusSquare },
     { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
     { href: '/debugger', label: 'Code Compiler', icon: Code },
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },

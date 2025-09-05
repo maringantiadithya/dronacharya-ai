@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
-import { lessons } from '@/lib/lessons-data';
+import { lessons as defaultLessons, type Lesson } from '@/lib/lessons-data';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -14,12 +14,25 @@ import Link from 'next/link';
 export default function LessonPage() {
   const params = useParams();
   const { slug } = params;
-  const lesson = lessons.find((l) => l.slug === slug);
-
+  const [lesson, setLesson] = useState<Lesson | undefined>(undefined);
+  
   const [currentSlide, setCurrentSlide] = useState(0);
 
+  useEffect(() => {
+    const customLessons: Lesson[] = JSON.parse(localStorage.getItem('customLessons') || '[]');
+    const allLessons = [...customLessons, ...defaultLessons];
+    const foundLesson = allLessons.find((l) => l.slug === slug);
+    if (foundLesson) {
+      setLesson(foundLesson);
+    } else {
+      // Handle case where lesson is not found, maybe redirect or show a message
+    }
+  }, [slug]);
+
+
   if (!lesson) {
-    notFound();
+    // You might want a better loading state here
+    return <div>Loading...</div>;
   }
 
   const handleNext = () => {

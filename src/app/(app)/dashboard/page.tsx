@@ -14,6 +14,7 @@ import {
   GraduationCap,
   Presentation,
   Library,
+  PlusSquare,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -36,6 +37,12 @@ const features = [
     label: 'Interactive Lessons',
     icon: Library,
     description: 'Engage students with structured, visual lessons.',
+  },
+  {
+    href: '/lesson-creator',
+    label: 'Lesson Creator',
+    icon: PlusSquare,
+    description: 'Create new lessons with AI-generated content and images.',
   },
   {
     href: '/whiteboard',
