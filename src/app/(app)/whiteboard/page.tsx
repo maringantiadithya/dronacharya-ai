@@ -80,6 +80,7 @@ export default function WhiteboardPage() {
   const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
     'Not Engaged'
   );
+   const [engagementReason, setEngagementReason] = useState('Session has not started.');
   const [engagementData, setEngagementData] = useState<
     { status: EngagementStatus; count: number; fill: string }[]
   >([
@@ -442,6 +443,7 @@ export default function WhiteboardPage() {
           try {
             const result = await detectStudentEngagement({ imageDataUri });
             setEngagementStatus(result.engagement);
+            setEngagementReason(result.reason);
             updateEngagementData(result.engagement);
           } catch (error) {
             console.error('Error analyzing engagement:', error);
@@ -666,7 +668,9 @@ export default function WhiteboardPage() {
              <Alert>
                 <AlertTitle className="text-center">1 Student Detected</AlertTitle>
                 <AlertDescription className="text-center">
-                    Current status: {engagementStatus.toLowerCase()}.
+                    Status: <span className="font-semibold">{engagementStatus}</span>
+                    <br />
+                    <span className="text-xs">({engagementReason})</span>
                 </AlertDescription>
             </Alert>
             <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz || !isSessionActive}>
