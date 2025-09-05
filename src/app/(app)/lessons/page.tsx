@@ -14,13 +14,18 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { lessons as defaultLessons, type Lesson } from '@/lib/lessons-data';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 
 const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
 
 export default function LessonsPage() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [isOffline, setIsOffline] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     // This effect runs on the client-side
@@ -33,7 +38,9 @@ export default function LessonsPage() {
     } else {
       // If not, seed the default lessons into storage
       allLessons = defaultLessons;
-      localStorage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(defaultLessons));
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(defaultLessons));
+      }
     }
     
     // Also, get any custom lessons and add them to the list
@@ -43,18 +50,38 @@ export default function LessonsPage() {
 
   }, []);
 
+  const handleOfflineToggle = (checked: boolean) => {
+    setIsOffline(checked);
+    toast({
+      title: checked ? 'Offline Mode Activated' : 'Online Mode Restored',
+      description: checked
+        ? 'The app is now simulating an offline environment.'
+        : 'The app is back in online mode.',
+    });
+  };
+
   const subjects = [...new Set(lessons.map((lesson) => lesson.subject))];
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">
-          Interactive Lessons
-        </h1>
-        <p className="text-muted-foreground">
-          Explore structured, visually-rich lessons across various subjects.
-        </p>
+      <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold font-headline tracking-tight">
+            Interactive Lessons
+          </h1>
+          <p className="text-muted-foreground">
+            Explore structured, visually-rich lessons across various subjects.
+          </p>
+        </div>
+        <div className="flex items-center space-x-2 rounded-lg border p-3">
+          {isOffline ? <WifiOff className="text-destructive" /> : <Wifi className="text-green-500" />}
+          <Label htmlFor="offline-mode" className="font-medium">
+            {isOffline ? 'Offline Mode' : 'Online Mode'}
+          </Label>
+          <Switch id="offline-mode" checked={isOffline} onCheckedChange={handleOfflineToggle} />
+        </div>
       </div>
+
 
       <div className="space-y-12">
         {subjects.map((subject) => (
