@@ -80,9 +80,9 @@ export default function WhiteboardPage() {
     { status: EngagementStatus; count: number; fill: string }[]
   >([
     { status: 'Active', count: 0, fill: ENGAGEMENT_COLORS['Active'] },
-    { status: 'Bored', count: 1, fill: ENGAGEMENT_COLORS['Bored'] },
+    { status: 'Bored', count: 0, fill: ENGAGEMENT_COLORS['Bored'] },
     { status: 'Playing', count: 0, fill: ENGAGEMENT_COLORS['Playing'] },
-    { status: 'Not Engaged', count: 0, fill: ENGAGEMENT_COLORS['Not Engaged'] },
+    { status: 'Not Engaged', count: 1, fill: ENGAGEMENT_COLORS['Not Engaged'] },
   ]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -374,6 +374,27 @@ export default function WhiteboardPage() {
     }
   }
   
+  const updateEngagementData = useCallback((newStatus: EngagementStatus) => {
+    setEngagementData((prevData) => {
+      const newData = [...prevData];
+      const statusIndex = newData.findIndex((d) => d.status === newStatus);
+      if (statusIndex !== -1) {
+        newData[statusIndex] = {
+          ...newData[statusIndex],
+          count: newData[statusIndex].count + 1,
+        };
+      }
+      // Ensure there's always some data to show in the chart
+      if (newData.every(d => d.count === 0)) {
+        const notEngagedIndex = newData.findIndex(d => d.status === 'Not Engaged');
+        if (notEngagedIndex !== -1) {
+          newData[notEngagedIndex].count = 1;
+        }
+      }
+      return newData;
+    });
+  }, []);
+
   useEffect(() => {
     let interval: NodeJS.Timeout | undefined = undefined;
     const captureAndAnalyzeEngagement = async () => {
@@ -409,39 +430,20 @@ export default function WhiteboardPage() {
     };
 
     if (isSessionActive && hasCameraPermission) {
-      interval = setInterval(captureAndAnalyzeEngagement, 5000);
+      interval = setInterval(captureAndAnalyzeEngagement, 60000); // Analyze every minute
     }
     return () => {
       if (interval) {
         clearInterval(interval);
       }
     };
-  }, [isSessionActive, hasCameraPermission, isProcessing]);
-
-  const updateEngagementData = (newStatus: EngagementStatus) => {
-    setEngagementData((prevData) => {
-      const newData = [...prevData];
-      const total = newData.reduce((sum, d) => sum + d.count, 0);
-
-      newData.forEach(d => d.count = 0);
-      
-      const statusIndex = newData.findIndex(d => d.status === newStatus);
-      if(statusIndex !== -1) {
-        newData[statusIndex].count = (newData[statusIndex].count * total + 1) / (total + 1);
-      }
-
-      return prevData.map(d => ({
-        ...d,
-        count: d.status === newStatus ? 1 : d.count > 0 ? d.count : 0.01,
-      }));
-    });
-  };
+  }, [isSessionActive, hasCameraPermission, isProcessing, updateEngagementData]);
 
   const chartData = useMemo(() => engagementData.filter(d => d.count > 0), [engagementData]);
 
   const chartConfig = useMemo(() => {
+    const total = engagementData.reduce((sum, d) => sum + d.count, 0) || 1;
     return engagementData.reduce((acc, item) => {
-      const total = engagementData.reduce((sum, d) => sum + d.count, 0);
       acc[item.status] = {
         label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}%`,
         color: item.fill,
@@ -612,7 +614,7 @@ export default function WhiteboardPage() {
              <Alert>
                 <AlertTitle className="text-center">1 Student Detected</AlertTitle>
                 <AlertDescription className="text-center">
-                    The single student visible in the image appears {engagementStatus.toLowerCase()}.
+                    Current status: {engagementStatus.toLowerCase()}.
                 </AlertDescription>
             </Alert>
             <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz || !isSessionActive}>
