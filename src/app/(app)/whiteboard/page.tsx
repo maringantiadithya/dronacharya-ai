@@ -18,7 +18,7 @@ import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -30,6 +30,7 @@ import { PieChart, Pie, Cell } from 'recharts';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
 
@@ -68,6 +69,9 @@ export default function WhiteboardPage() {
   
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  const [mistakeAlert, setMistakeAlert] = useState<AnalysisResult | null>(null);
+  const [isMistakeDialogOpen, setIsMistakeDialogOpen] = useState(false);
+
 
   const [isGettingHelp, setIsGettingHelp] = useState(false);
   const [helpResult, setHelpResult] = useState<HelpResult | null>(null);
@@ -294,45 +298,63 @@ export default function WhiteboardPage() {
     }
   };
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = useCallback(async (isAuto: boolean = false) => {
     const handwritingImage = getCanvasImageData();
     if (!handwritingImage) {
-       toast({
-          title: 'Empty Whiteboard',
-          description: 'Please write something on the whiteboard to analyze.',
-        });
-        return;
+      if (!isAuto) {
+         toast({
+            title: 'Empty Whiteboard',
+            description: 'Please write something on the whiteboard to analyze.',
+          });
+      }
+      return;
     }
-    setIsAnalyzing(true);
-    setAnalysisResult(null);
-    setHelpResult(null);
+
+    if(!isAuto) {
+        setIsAnalyzing(true);
+        setAnalysisResult(null);
+        setHelpResult(null);
+    }
 
     try {
       const { text } = await convertHandwritingToText({ handwritingImage });
       
       if (!text.trim()) {
-        toast({
-          title: 'Empty Whiteboard',
-          description: 'The AI could not read any text. Please write clearly.',
-        });
-        setIsAnalyzing(false);
+        if (!isAuto) {
+          toast({
+            title: 'Empty Whiteboard',
+            description: 'The AI could not read any text. Please write clearly.',
+          });
+        }
+        if(!isAuto) setIsAnalyzing(false);
         return;
       }
 
       const { mistakes } = await analyzeWhiteboardForMistakes({ whiteboardContent: text });
-      setAnalysisResult({ text, mistakes });
+      
+      if (mistakes && mistakes.length > 0) {
+        setMistakeAlert({ text, mistakes });
+      } else {
+        setMistakeAlert(null);
+      }
+
+      if(!isAuto) {
+        setAnalysisResult({ text, mistakes });
+      }
 
     } catch (error) {
       console.error('Error analyzing whiteboard:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Analysis Failed',
-        description: 'Could not read or analyze the text from the whiteboard.',
-      });
+       if (!isAuto) {
+          toast({
+            variant: 'destructive',
+            title: 'Analysis Failed',
+            description: 'Could not read or analyze the text from the whiteboard.',
+          });
+       }
     } finally {
-      setIsAnalyzing(false);
+      if(!isAuto) setIsAnalyzing(false);
     }
-  };
+  }, []);
 
   const handleGetHelp = async () => {
     const handwritingImage = getCanvasImageData();
@@ -396,7 +418,7 @@ export default function WhiteboardPage() {
   }, []);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout | undefined = undefined;
+    let engagementInterval: NodeJS.Timeout | undefined = undefined;
     const captureAndAnalyzeEngagement = async () => {
       if (isProcessing) return;
       setIsProcessing(true);
@@ -430,14 +452,30 @@ export default function WhiteboardPage() {
     };
 
     if (isSessionActive && hasCameraPermission) {
-      interval = setInterval(captureAndAnalyzeEngagement, 60000); // Analyze every minute
+      engagementInterval = setInterval(captureAndAnalyzeEngagement, 60000); // Analyze every minute
     }
+    
     return () => {
-      if (interval) {
-        clearInterval(interval);
+      if (engagementInterval) {
+        clearInterval(engagementInterval);
       }
     };
   }, [isSessionActive, hasCameraPermission, isProcessing, updateEngagementData]);
+
+  // Effect for automatic whiteboard analysis
+  useEffect(() => {
+    let analysisInterval: NodeJS.Timeout | undefined = undefined;
+
+    if (isSessionActive) {
+      analysisInterval = setInterval(() => handleAnalyze(true), 30000); // Analyze every 30 seconds
+    }
+    
+    return () => {
+      if (analysisInterval) {
+        clearInterval(analysisInterval);
+      }
+    };
+  }, [isSessionActive, handleAnalyze]);
 
   const chartData = useMemo(() => engagementData.filter(d => d.count > 0), [engagementData]);
 
@@ -457,9 +495,10 @@ export default function WhiteboardPage() {
   }
   
   return (
+    <>
     <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 lg:grid-cols-12">
       <div className="lg:col-span-9 p-4 flex flex-col">
-        <Card className="flex-grow flex flex-col border-0 shadow-none">
+        <Card className="flex-grow flex flex-col border-0 shadow-none relative">
           <CardContent className="flex-grow p-0 relative rounded-lg border">
             <canvas 
               ref={canvasRef} 
@@ -473,6 +512,19 @@ export default function WhiteboardPage() {
               onTouchMove={draw}
             />
           </CardContent>
+          {mistakeAlert && (
+            <Alert variant="destructive" className="absolute bottom-4 left-4 max-w-sm shadow-lg">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Mistake Found!</AlertTitle>
+                <AlertDescription>
+                    The AI detected a potential mistake on the whiteboard.
+                    <Button variant="outline" size="sm" className="ml-4" onClick={() => setIsMistakeDialogOpen(true)}>
+                        <Eye className="mr-2 h-4 w-4" />
+                        Show Me
+                    </Button>
+                </AlertDescription>
+            </Alert>
+          )}
         </Card>
       </div>
 
@@ -489,7 +541,7 @@ export default function WhiteboardPage() {
             <div className="space-y-2">
               <p className="font-medium text-sm">Whiteboard Tools</p>
               <div className="flex gap-2">
-                <Button variant="outline" className="w-full" onClick={handleAnalyze} disabled={isAnalyzing || isGettingHelp}>
+                <Button variant="outline" className="w-full" onClick={() => handleAnalyze(false)} disabled={isAnalyzing || isGettingHelp}>
                    {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ClipboardCheck className="mr-2 h-4 w-4" />}
                   Analyze
                 </Button>
@@ -626,5 +678,31 @@ export default function WhiteboardPage() {
         </Card>
       </div>
     </div>
+    <Dialog open={isMistakeDialogOpen} onOpenChange={setIsMistakeDialogOpen}>
+        <DialogContent className="max-w-2xl">
+            <DialogHeader>
+                <DialogTitle>Mistake Analysis</DialogTitle>
+                <DialogDescription>
+                    Here are the potential mistakes found on the whiteboard.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="max-h-[60vh] overflow-y-auto pr-4">
+            {mistakeAlert?.mistakes && mistakeAlert.mistakes.length > 0 ? (
+                 <ul className="space-y-3">
+                    {mistakeAlert.mistakes.map((m, i) => (
+                        <li key={i} className="text-sm border-l-2 border-destructive pl-4 py-2 bg-muted/50 rounded-r-md">
+                            <p><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></p>
+                            <p className="mt-1"><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></p>
+                            <p className="mt-2 text-muted-foreground">{m.explanation}</p>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p>No mistakes to show.</p>
+            )}
+            </div>
+        </DialogContent>
+    </Dialog>
+   </>
   );
 }
