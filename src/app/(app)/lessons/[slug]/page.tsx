@@ -11,6 +11,8 @@ import { Progress } from '@/components/ui/progress';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Link from 'next/link';
 
+const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
+
 export default function LessonPage() {
   const params = useParams();
   const { slug } = params;
@@ -19,9 +21,14 @@ export default function LessonPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
 
   useEffect(() => {
+    // Load lessons from localStorage to ensure offline access
+    const storedLessonsRaw = localStorage.getItem(LESSONS_STORAGE_KEY);
+    const storedLessons: Lesson[] = storedLessonsRaw ? JSON.parse(storedLessonsRaw) : defaultLessons;
+
     const customLessons: Lesson[] = JSON.parse(localStorage.getItem('customLessons') || '[]');
-    const allLessons = [...customLessons, ...defaultLessons];
+    const allLessons = [...customLessons, ...storedLessons];
     const foundLesson = allLessons.find((l) => l.slug === slug);
+    
     if (foundLesson) {
       setLesson(foundLesson);
     } else {

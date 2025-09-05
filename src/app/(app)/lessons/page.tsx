@@ -17,15 +17,30 @@ import { lessons as defaultLessons, type Lesson } from '@/lib/lessons-data';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
+const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
+
 export default function LessonsPage() {
-  const [lessons, setLessons] = useState<Lesson[]>(defaultLessons);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
 
   useEffect(() => {
-    // In a real app, you might fetch this from a database.
-    // For our offline-first demo, we check localStorage.
+    // This effect runs on the client-side
+    const storedLessonsRaw = localStorage.getItem(LESSONS_STORAGE_KEY);
+    let allLessons: Lesson[];
+
+    if (storedLessonsRaw) {
+      // If lessons are in storage, parse them
+      allLessons = JSON.parse(storedLessonsRaw);
+    } else {
+      // If not, seed the default lessons into storage
+      allLessons = defaultLessons;
+      localStorage.setItem(LESSONS_STORAGE_KEY, JSON.stringify(defaultLessons));
+    }
+    
+    // Also, get any custom lessons and add them to the list
     const customLessons = JSON.parse(localStorage.getItem('customLessons') || '[]');
     // We show custom lessons first
-    setLessons([...customLessons, ...defaultLessons]);
+    setLessons([...customLessons, ...allLessons]);
+
   }, []);
 
   const subjects = [...new Set(lessons.map((lesson) => lesson.subject))];
