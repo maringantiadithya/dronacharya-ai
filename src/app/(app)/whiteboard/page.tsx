@@ -13,12 +13,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { detectStudentEngagement } from '@/ai/flows/detect-student-engagement';
+import { detectStudentEngagement, DetectStudentEngagementOutput } from '@/ai/flows/detect-student-engagement';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye, Activity } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -31,14 +31,15 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
 
-type EngagementStatus = 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
+type EngagementStatus = 'High' | 'Medium' | 'Low' | 'Undetermined';
 
 const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
-  Active: 'hsl(var(--chart-2))',
-  Bored: 'hsl(var(--chart-4))',
-  Playing: 'hsl(var(--chart-5))',
-  'Not Engaged': 'hsl(var(--muted))',
+  High: 'hsl(var(--chart-2))',
+  Medium: 'hsl(var(--chart-4))',
+  Low: 'hsl(var(--chart-5))',
+  'Undetermined': 'hsl(var(--muted))',
 };
 
 type AnalysisResult = {
@@ -76,18 +77,14 @@ export default function WhiteboardPage() {
   const [isGettingHelp, setIsGettingHelp] = useState(false);
   const [helpResult, setHelpResult] = useState<HelpResult | null>(null);
 
-
-  const [engagementStatus, setEngagementStatus] = useState<EngagementStatus>(
-    'Not Engaged'
-  );
-   const [engagementReason, setEngagementReason] = useState('Session has not started.');
+  const [engagementResult, setEngagementResult] = useState<DetectStudentEngagementOutput | null>(null);
   const [engagementData, setEngagementData] = useState<
     { status: EngagementStatus; count: number; fill: string }[]
   >([
-    { status: 'Active', count: 0, fill: ENGAGEMENT_COLORS['Active'] },
-    { status: 'Bored', count: 0, fill: ENGAGEMENT_COLORS['Bored'] },
-    { status: 'Playing', count: 0, fill: ENGAGEMENT_COLORS['Playing'] },
-    { status: 'Not Engaged', count: 1, fill: ENGAGEMENT_COLORS['Not Engaged'] },
+    { status: 'High', count: 0, fill: ENGAGEMENT_COLORS['High'] },
+    { status: 'Medium', count: 0, fill: ENGAGEMENT_COLORS['Medium'] },
+    { status: 'Low', count: 0, fill: ENGAGEMENT_COLORS['Low'] },
+    { status: 'Undetermined', count: 1, fill: ENGAGEMENT_COLORS['Undetermined'] },
   ]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -278,9 +275,18 @@ export default function WhiteboardPage() {
         return;
       }
 
+      // We need to map our more detailed engagement to the simpler one the quiz expects
+      const engagementLevelForQuiz = {
+        'High': 'Active',
+        'Medium': 'Active',
+        'Low': 'Bored',
+        'Undetermined': 'Not Engaged',
+      }[dominantEngagement] as 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
+
+
       const { quiz } = await generateQuizFromEngagement({
         lessonContent,
-        engagementLevel: dominantEngagement,
+        engagementLevel: engagementLevelForQuiz,
       });
       
       localStorage.setItem('generatedQuiz', JSON.stringify(quiz));
@@ -409,7 +415,7 @@ export default function WhiteboardPage() {
       }
       // Ensure there's always some data to show in the chart
       if (newData.every(d => d.count === 0)) {
-        const notEngagedIndex = newData.findIndex(d => d.status === 'Not Engaged');
+        const notEngagedIndex = newData.findIndex(d => d.status === 'Undetermined');
         if (notEngagedIndex !== -1) {
           newData[notEngagedIndex].count = 1;
         }
@@ -442,9 +448,8 @@ export default function WhiteboardPage() {
 
           try {
             const result = await detectStudentEngagement({ imageDataUri });
-            setEngagementStatus(result.engagement);
-            setEngagementReason(result.reason);
-            updateEngagementData(result.engagement);
+            setEngagementResult(result);
+            updateEngagementData(result.engagementStatus);
           } catch (error) {
             console.error('Error analyzing engagement:', error);
           }
@@ -665,14 +670,38 @@ export default function WhiteboardPage() {
               </PieChart>
             </ChartContainer>
 
-             <Alert>
-                <AlertTitle className="text-center">1 Student Detected</AlertTitle>
-                <AlertDescription className="text-center">
-                    Status: <span className="font-semibold">{engagementStatus}</span>
-                    <br />
-                    <span className="text-xs">({engagementReason})</span>
-                </AlertDescription>
-            </Alert>
+             <Card className="p-4 space-y-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                    <Activity className="size-5" />
+                    <span>Engagement Analysis</span>
+                </CardTitle>
+                {engagementResult ? (
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between text-sm">
+                            <span className="font-medium">Status:</span>
+                            <Badge variant={engagementResult.engagementStatus === 'Low' ? 'destructive' : 'secondary'}>{engagementResult.engagementStatus}</Badge>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-sm">Confidence</Label>
+                            <Progress value={engagementResult.confidenceScore * 100} />
+                        </div>
+                        <p className="text-xs text-muted-foreground pt-1">{engagementResult.analysis}</p>
+                        
+                        {engagementResult.observedBehaviors.length > 0 && (
+                            <div className="space-y-2">
+                                <p className="font-medium text-sm">Observed Behaviors:</p>
+                                <div className="space-y-1">
+                                {engagementResult.observedBehaviors.map((b, i) => (
+                                    <p key={i} className="text-xs text-muted-foreground"> - {b.behavior}</p>
+                                ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                ): (
+                    <p className="text-sm text-muted-foreground text-center py-4">Start a session to see engagement analysis.</p>
+                )}
+             </Card>
             <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz || !isSessionActive}>
               {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
               Generate Quiz
