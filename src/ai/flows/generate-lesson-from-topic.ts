@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GenerateLessonInputSchema = z.object({
   topic: z.string().describe('The topic for the lesson.'),
@@ -87,7 +88,10 @@ const generateLessonFromTopicFlow = ai.defineFlow(
 
           const result = await ai.generate({
             model: 'googleai/gemini-2.5-flash-image-preview',
-            prompt: [{ text: imageGenPrompt }],
+            prompt: [
+                { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
+                { text: imageGenPrompt }
+            ],
             config: {
               responseModalities: ['TEXT', 'IMAGE'],
             },
