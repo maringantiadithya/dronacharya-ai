@@ -146,34 +146,31 @@ export default function AssignmentGraderPage() {
 
 function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpdate: (submission: Submission) => void }) {
     const { toast } = useToast();
-    const [editedGrade, setEditedGrade] = useState(submission.gradingResult.grade);
+    const [currentSubmission, setCurrentSubmission] = useState(submission);
     const [isEditing, setIsEditing] = useState(false);
     
+    useEffect(() => {
+        setCurrentSubmission(submission);
+    }, [submission]);
+
     const handleSaveChanges = () => {
-        const updatedSubmission = {
-            ...submission,
-            gradingResult: {
-                ...submission.gradingResult,
-                grade: editedGrade,
-            }
-        };
-        onUpdate(updatedSubmission);
+        onUpdate(currentSubmission);
         setIsEditing(false);
     }
     
     const handlePostToStudent = () => {
-        const gradedKey = `gradedAssignments_${submission.studentId}`;
+        const gradedKey = `gradedAssignments_${currentSubmission.studentId}`;
         const existingGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]');
         
         // Use submittedAt as a unique identifier for the assignment
-        const updatedGraded = existingGraded.filter((item: Submission) => item.submittedAt !== submission.submittedAt);
-        updatedGraded.push(submission);
+        const updatedGraded = existingGraded.filter((item: Submission) => item.submittedAt !== currentSubmission.submittedAt);
+        updatedGraded.push(currentSubmission);
 
         localStorage.setItem(gradedKey, JSON.stringify(updatedGraded));
 
         toast({
             title: 'Feedback Posted!',
-            description: `The grade and feedback for ${submission.studentName} has been posted.`,
+            description: `The grade and feedback for ${currentSubmission.studentName} has been posted.`,
         });
     }
 
@@ -194,14 +191,24 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
                 <CardContent>
                     {isEditing ? (
                         <div className="space-y-4">
-                            <Input value={editedGrade} onChange={(e) => setEditedGrade(e.target.value)} className="text-lg" />
+                            <Input 
+                                value={currentSubmission.gradingResult.grade} 
+                                onChange={(e) => setCurrentSubmission(prev => ({
+                                    ...prev,
+                                    gradingResult: {
+                                        ...prev.gradingResult,
+                                        grade: e.target.value
+                                    }
+                                }))}
+                                className="text-lg" 
+                            />
                             <div className="flex gap-2">
                                 <Button size="sm" onClick={handleSaveChanges}><Save className="mr-2 h-4 w-4"/>Save</Button>
                                 <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}><X className="mr-2 h-4 w-4"/>Cancel</Button>
                             </div>
                         </div>
                     ) : (
-                        <p className="text-5xl font-bold text-primary">{submission.gradingResult.grade}</p>
+                        <p className="text-5xl font-bold text-primary">{currentSubmission.gradingResult.grade}</p>
                     )}
                 </CardContent>
             </Card>
@@ -210,7 +217,7 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
                     <CardTitle className="text-lg">General Feedback</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{submission.gradingResult.feedback}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{currentSubmission.gradingResult.feedback}</p>
                 </CardContent>
             </Card>
         </div>
@@ -219,9 +226,9 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
         
         <div>
             <h3 className="text-xl font-semibold mb-4">Detailed Analysis</h3>
-            {submission.gradingResult.mistakes.length > 0 ? (
+            {currentSubmission.gradingResult.mistakes.length > 0 ? (
                  <div className="space-y-4">
-                    {submission.gradingResult.mistakes.map((mistake, index) => (
+                    {currentSubmission.gradingResult.mistakes.map((mistake, index) => (
                         <Card key={index} className="bg-card">
                             <CardHeader>
                                 <div className="flex items-center gap-3">
