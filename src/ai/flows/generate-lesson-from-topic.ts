@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GenerateLessonInputSchema = z.object({
   topic: z.string().describe('The topic for the lesson.'),
@@ -85,8 +86,11 @@ const generateLessonFromTopicFlow = ai.defineFlow(
           const imageGenPrompt = `A clean, simple, digital illustration for a children's lesson about "${input.topic}", suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
           
           const { media } = await ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
-            prompt: imageGenPrompt,
+            model: 'googleai/gemini-2.0-flash',
+            prompt: [
+              { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
+              { text: imageGenPrompt },
+            ],
           });
           
           return {

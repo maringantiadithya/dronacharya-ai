@@ -11,6 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -86,8 +87,11 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
           const imageGenPrompt = `A colorful, simple textbook-style illustration for children aged ${input.ageGroup}. The scene: ${slide.imagePrompt}. Bright, clear colors and easy-to-understand style.`;
 
           const { media } = await ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
-            prompt: imageGenPrompt,
+            model: 'googleai/gemini-2.0-flash',
+            prompt: [
+              { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
+              { text: imageGenPrompt },
+            ],
           });
 
           return {
