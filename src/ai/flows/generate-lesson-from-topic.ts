@@ -84,7 +84,9 @@ const generateLessonFromTopicFlow = ai.defineFlow(
           const imageGenPrompt = `A clean, simple, digital illustration for a children's lesson about "${input.topic}", suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
           
           const { media } = await ai.generate({
-            prompt: imageGenPrompt
+            model: 'googleai/gemini-2.5-flash-image-preview',
+            prompt: [{ text: imageGenPrompt }],
+            config: { responseModalities: ['TEXT', 'IMAGE'] },
           });
           
           return {
