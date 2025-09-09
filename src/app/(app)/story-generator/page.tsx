@@ -34,7 +34,13 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes, type GenerateStoriesOutput } from '@/ai/flows/generate-stories-from-lesson-notes';
 import { BookText, Sparkles, Loader2 } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
 
 const formSchema = z.object({
   lessonNotes: z.string().min(20, 'Please enter at least 20 characters of lesson notes.'),
@@ -155,28 +161,57 @@ export default function StoryGeneratorPage() {
                     </CardDescription>
                 </div>
             </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[400px] w-full rounded-md border p-4">
+            <CardContent className="min-h-[450px]">
                 {isLoading ? (
-                  <div className="flex items-center justify-center h-full">
+                  <div className="flex flex-col items-center justify-center h-full">
                     <Sparkles className="h-8 w-8 animate-pulse text-primary" />
+                     <p className="mt-4 text-muted-foreground">Generating your storybook...</p>
                   </div>
                 ) : result ? (
                     <div className='space-y-4'>
-                        {result.imageDataUri && (
-                            <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
-                                <Image src={result.imageDataUri} alt="Generated story illustration" layout="fill" objectFit="contain" data-ai-hint="story illustration" />
-                            </div>
-                        )}
-                        <p className="whitespace-pre-wrap leading-relaxed">{result.story}</p>
+                        <h3 className="text-xl font-bold font-headline text-primary text-center">{result.title}</h3>
+                        <Carousel className="w-full">
+                            <CarouselContent>
+                                {result.slides.map((slide, index) => (
+                                <CarouselItem key={index}>
+                                    <div className="p-1">
+                                        <Card className="h-[350px] flex flex-col overflow-hidden">
+                                            <CardContent className="p-4 flex flex-col gap-4 items-center h-full">
+                                                <div className="relative w-full flex-grow-[2] bg-muted rounded-lg overflow-hidden">
+                                                    {slide.imageDataUri ? (
+                                                        <Image 
+                                                            src={slide.imageDataUri} 
+                                                            alt={slide.imagePrompt} 
+                                                            fill
+                                                            className="object-contain p-2"
+                                                            data-ai-hint={slide.imagePrompt}
+                                                        />
+                                                    ) : (
+                                                        <div className="flex items-center justify-center h-full text-muted-foreground">
+                                                            <p>No image generated</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="flex-grow-[1] text-sm text-muted-foreground leading-relaxed overflow-y-auto">
+                                                    <p>{slide.paragraph}</p>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    </div>
+                                </CarouselItem>
+                                ))}
+                            </CarouselContent>
+                            <CarouselPrevious className="-left-4" />
+                            <CarouselNext className="-right-4" />
+                        </Carousel>
                     </div>
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
                     <BookText className='size-12 mb-4' />
-                    <p>Your generated story will appear here.</p>
+                    <p className="font-semibold">Your generated story will appear here.</p>
+                     <p className="text-sm">Fill out the form to create an illustrated story.</p>
                   </div>
                 )}
-              </ScrollArea>
             </CardContent>
           </Card>
         </div>

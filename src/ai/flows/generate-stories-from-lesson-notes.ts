@@ -21,9 +21,15 @@ const GenerateStoriesInputSchema = z.object({
 });
 export type GenerateStoriesInput = z.infer<typeof GenerateStoriesInputSchema>;
 
+const StorySlideSchema = z.object({
+    paragraph: z.string().describe("A paragraph of the story."),
+    imagePrompt: z.string().describe("A simple, descriptive prompt for an image to illustrate this specific paragraph."),
+    imageDataUri: z.string().optional().describe("The data URI of the generated image for this slide.")
+});
+
 const GenerateStoriesOutputSchema = z.object({
-  story: z.string().describe('The generated story.'),
-  imageDataUri: z.string().optional().describe('The data URI of the generated image for the story.'),
+  title: z.string().describe("The title of the generated story."),
+  slides: z.array(StorySlideSchema).describe('An array of generated story slides, each with a paragraph and an image.'),
 });
 export type GenerateStoriesOutput = z.infer<typeof GenerateStoriesOutputSchema>;
 
@@ -31,19 +37,24 @@ export async function generateStoriesFromLessonNotes(input: GenerateStoriesInput
   return generateStoriesFromLessonNotesFlow(input);
 }
 
-const StoryAndImagePromptSchema = z.object({
-    story: z.string().describe('The generated story.'),
-    imagePrompt: z.string().describe('A simple, descriptive prompt for an image that illustrates the story, suitable for an AI image generator. Should be a single sentence.'),
+
+const StoryGenPromptSchema = z.object({
+    title: z.string().describe("The title of the generated story."),
+    slides: z.array(StorySlideSchema.omit({ imageDataUri: true })).describe("The story, broken into an array of slides, each with a paragraph and an image prompt.")
 });
+
 
 const prompt = ai.definePrompt({
   name: 'generateStoriesFromLessonNotesPrompt',
   input: {schema: GenerateStoriesInputSchema},
-  output: {schema: StoryAndImagePromptSchema},
-  prompt: `You are a story writer who specializes in converting lesson notes into engaging stories for children.
+  output: {schema: StoryGenPromptSchema},
+  prompt: `You are a creative story writer who converts educational lesson notes into engaging, illustrated stories for children, presented as a series of slides.
 
-  Your task is to create a story based on the provided lesson notes, tailored to the specified age group.
-  After creating the story, generate a simple, one-sentence descriptive prompt that can be used to create an illustration for the story.
+  Your task is to:
+  1.  Create a captivating story based on the provided lesson notes, tailored to the specified age group.
+  2.  Give the story an appropriate title.
+  3.  Divide the story into 3-5 short paragraphs. Each paragraph will be a "slide".
+  4.  For each paragraph (slide), create a simple, one-sentence descriptive image prompt that can be used by an AI image generator to create a textbook-style illustration for that part of the story.
 
   Lesson Notes: {{{lessonNotes}}}
   Age Group: {{{ageGroup}}}
@@ -59,31 +70,40 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
   async input => {
     const { output } = await prompt(input);
 
-    if(!output) {
-        throw new Error("Story generation failed: The AI model did not return a valid story and image prompt.");
+    if(!output || !output.slides) {
+        throw new Error("Story generation failed: The AI model did not return valid story content.");
     }
 
-    const { story, imagePrompt } = output;
+    const { title, slides } = output;
     
-    let imageDataUri: string | undefined = undefined;
-    try {
-      const imageGenPrompt = `A beautiful, whimsical digital illustration for a children's story, suitable for ${input.ageGroup} year olds. The scene should be: ${imagePrompt}. The style should be enchanting and colorful, with a white background.`;
-      const result = await ai.generate({
-        model: 'googleai/gemini-2.5-flash-image-preview',
-        prompt: [{ text: imageGenPrompt }],
-        config: {
-          responseModalities: ['IMAGE'],
-        },
-      });
-      imageDataUri = result.media.url;
-    } catch (e) {
-      console.error("Image generation failed", e);
-      // Don't block the whole flow if image fails
-    }
+    const slidesWithImages = await Promise.all(
+        slides.map(async (slide) => {
+            let imageDataUri: string | undefined = undefined;
+            try {
+                const imageGenPrompt = `A colorful, textbook-style digital illustration for a children's story, suitable for ${input.ageGroup} year olds. The scene is: ${slide.imagePrompt}. The style should be simple, clear, and engaging.`;
+                const result = await ai.generate({
+                    model: 'googleai/gemini-2.5-flash-image-preview',
+                    prompt: [{ text: imageGenPrompt }],
+                    config: {
+                    responseModalities: ['IMAGE'],
+                    },
+                });
+                imageDataUri = result.media.url;
+            } catch (e) {
+                console.error("Image generation failed for a slide", e);
+                // Continue even if one image fails
+            }
 
+            return {
+                ...slide,
+                imageDataUri: imageDataUri,
+            };
+        })
+    );
+    
     return {
-        story,
-        imageDataUri: imageDataUri,
+        title,
+        slides: slidesWithImages,
     };
   }
 );
