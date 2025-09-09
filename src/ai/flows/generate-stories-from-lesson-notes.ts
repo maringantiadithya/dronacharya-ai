@@ -70,9 +70,9 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
       const imageGenPrompt = `A beautiful, whimsical digital illustration for a children's story, suitable for ${input.ageGroup} year olds. The scene should be: ${imagePrompt}. The style should be enchanting and colorful, with a white background.`;
       const result = await ai.generate({
         model: 'googleai/gemini-2.5-flash-image-preview',
-        prompt: imageGenPrompt,
+        prompt: [{ text: imageGenPrompt }],
         config: {
-          responseModalities: ['TEXT', 'IMAGE'],
+          responseModalities: ['IMAGE'],
         },
       });
       imageDataUri = result.media.url;
