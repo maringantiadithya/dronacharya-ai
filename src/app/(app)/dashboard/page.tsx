@@ -18,105 +18,108 @@ import {
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
+import { useTranslation } from '@/hooks/use-translation';
 
 const features = [
    {
     href: '/dashboard',
-    label: 'Teacher Dashboard',
+    labelKey: 'dashboard.title',
     icon: LayoutGrid,
-    description: 'Manage assignments, students, and grades.',
+    descriptionKey: 'dashboard.description',
   },
   {
     href: '/student/dashboard',
-    label: 'Student Portal',
+    labelKey: 'studentPortal.title',
     icon: GraduationCap,
-    description: 'Submit assignments and view grades.',
+    descriptionKey: 'studentPortal.description',
   },
    {
     href: '/lessons',
-    label: 'Interactive Lessons',
+    labelKey: 'interactiveLessons.title',
     icon: Library,
-    description: 'Engage students with structured, visual lessons.',
+    descriptionKey: 'interactiveLessons.description',
   },
   {
     href: '/lesson-creator',
-    label: 'Lesson Creator',
+    labelKey: 'lessonCreator.title',
     icon: PlusSquare,
-    description: 'Create new lessons with AI-generated content and images.',
+    descriptionKey: 'lessonCreator.description',
   },
   {
     href: '/whiteboard',
-    label: 'Whiteboard',
+    labelKey: 'whiteboard.title',
     icon: ClipboardPen,
-    description: 'Interactive whiteboard for lessons.',
+    descriptionKey: 'whiteboard.description',
   },
   {
     href: '/debugger',
-    label: 'Code Compiler',
+    labelKey: 'codeCompiler.title',
     icon: Code,
-    description: 'Debug code with AI assistance.',
+    descriptionKey: 'codeCompiler.description',
   },
   {
     href: '/quiz',
-    label: 'Quiz Generator',
+    labelKey: 'quizGenerator.title',
     icon: Lightbulb,
-    description: 'Create quizzes from lesson notes.',
+    descriptionKey: 'quizGenerator.description',
   },
   {
     href: '/story-generator',
-    label: 'Story Generator',
+    labelKey: 'storyGenerator.title',
     icon: BookText,
-    description: 'Turn lessons into engaging stories.',
+    descriptionKey: 'storyGenerator.description',
   },
   {
     href: '/ppt-generator',
-    label: 'PPT Generator',
+    labelKey: 'pptGenerator.title',
     icon: Presentation,
-    description: 'Create presentations from lessons.',
+    descriptionKey: 'pptGenerator.description',
   },
   {
     href: '/engagement-monitor',
-    label: 'Engagement Monitor',
+    labelKey: 'engagementMonitor.title',
     icon: Users,
-    description: 'Track student engagement in real-time.',
+    descriptionKey: 'engagementMonitor.description',
   },
   {
     href: '/quiz-results',
-    label: 'Quiz Results',
+    labelKey: 'quizResults.title',
     icon: CheckSquare,
-    description: 'View and analyze quiz outcomes.',
+    descriptionKey: 'quizResults.description',
   },
   {
     href: '/assignment-grader',
-    label: 'Assignment Grader',
+    labelKey: 'assignmentGrader.title',
     icon: FileCheck,
-    description: 'Grade student assignments with AI.',
+    descriptionKey: 'assignmentGrader.description',
   },
   {
     href: '/students',
-    label: 'Register Student',
+    labelKey: 'registerStudent.title',
     icon: UserPlus,
-    description: 'Manage student accounts.',
+    descriptionKey: 'registerStudent.description',
   },
 ];
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
+
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold font-headline tracking-tight">Teacher Dashboard</h1>
-        <p className="text-muted-foreground">Welcome to Dronacharya AI. Here are your tools.</p>
+        <h1 className="text-3xl font-bold font-headline tracking-tight">{t('dashboard.title')}</h1>
+        <p className="text-muted-foreground">{t('dashboard.welcome')}</p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (
           <Link href={feature.href} key={feature.href}>
             <Card className="h-full transform-gpu transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-lg">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{feature.label}</CardTitle>
+                <CardTitle className="text-sm font-medium">{t(feature.labelKey)}</CardTitle>
                 <feature.icon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <p className="text-xs text-muted-foreground">{feature.description}</p>
+                <p className="text-xs text-muted-foreground">{t(feature.descriptionKey)}</p>
               </CardContent>
             </Card>
           </Link>

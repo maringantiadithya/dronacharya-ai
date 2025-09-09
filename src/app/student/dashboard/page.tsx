@@ -164,6 +164,8 @@ export default function StudentDashboardPage() {
   const handleLanguageChange = (language: string) => {
     setSelectedLanguage(language);
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    // Dispatch a custom event to notify other components on the same page
+    window.dispatchEvent(new CustomEvent('languageChange'));
     toast({
         title: 'Language Updated',
         description: `Your preferred language has been set to ${language}.`,
