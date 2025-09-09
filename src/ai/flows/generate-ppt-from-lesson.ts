@@ -50,7 +50,7 @@ const prompt = ai.definePrompt({
   input: { schema: GeneratePptInputSchema },
   // We only need the text part from the first LLM call
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
-    slides: z.array(SlideSchema.omit({ imageDataUri: true, imagePrompt: true }))
+    slides: z.array(SlideSchema.omit({ imageDataUri: true }))
   }) },
   prompt: `You are a curriculum designer who creates engaging presentations for children.
 
@@ -58,6 +58,7 @@ const prompt = ai.definePrompt({
   For each slide, you need to provide:
   - A clear and concise title.
   - A list of bullet points (3-5 points) that are easy to understand for the target age group.
+  - A simple, descriptive prompt for an image to illustrate the slide.
 
   Lesson Context: {{{lessonContext}}}
   Number of Slides: {{{numSlides}}}
@@ -83,9 +84,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
     // 2. Generate an image for each slide based on its content
     const finalSlides = await Promise.all(
         generatedSlides.map(async (slide) => {
-          // Create a more descriptive prompt from the slide's content
-          const imagePromptText = `An illustration for a presentation slide titled "${slide.title}" about "${input.lessonContext}". Key points: ${slide.content.join(', ')}.`;
-          const imageGenPrompt = `A clean, simple, digital illustration for a children's presentation, suitable for ${input.ageGroup} year olds. The scene should be: ${imagePromptText}. The illustration should be vibrant and engaging, with a white background.`;
+          const imageGenPrompt = `A clean, simple, digital illustration for a children's presentation, suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
 
           try {
             const { media } = await ai.generate({
@@ -97,7 +96,6 @@ const generatePptFromLessonFlow = ai.defineFlow(
             });
             return {
               ...slide,
-              imagePrompt: imageGenPrompt,
               imageDataUri: media.url,
             };
           } catch (e) {
@@ -105,7 +103,6 @@ const generatePptFromLessonFlow = ai.defineFlow(
             // Return the slide without an image if generation fails
             return {
               ...slide,
-              imagePrompt: imageGenPrompt,
               imageDataUri: undefined,
             };
           }
