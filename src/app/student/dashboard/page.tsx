@@ -59,6 +59,8 @@ type GradedSubmission = {
   gradingResult: GradeAssignmentOutput;
 };
 
+const LANGUAGE_STORAGE_KEY = 'user-preferred-language';
+
 function fileToDataUri(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -72,6 +74,7 @@ export default function StudentDashboardPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [gradedAssignments, setGradedAssignments] = useState<GradedSubmission[]>([]);
+  const [selectedLanguage, setSelectedLanguage] = useState('English');
   const { toast } = useToast();
   
   const form = useForm<FormValues>({
@@ -88,6 +91,9 @@ export default function StudentDashboardPage() {
   useEffect(() => {
     const storedTeachers = JSON.parse(localStorage.getItem('teachers') || '[]');
     setTeachers(storedTeachers);
+    
+    const preferredLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'English';
+    setSelectedLanguage(preferredLanguage);
   }, []);
 
   const studentId = form.watch('studentId');
@@ -154,6 +160,15 @@ export default function StudentDashboardPage() {
         setIsLoading(false);
     }
   };
+  
+  const handleLanguageChange = (language: string) => {
+    setSelectedLanguage(language);
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    toast({
+        title: 'Language Updated',
+        description: `Your preferred language has been set to ${language}.`,
+    })
+  }
 
   const currentFile = form.watch('file')?.[0];
 
@@ -170,7 +185,7 @@ export default function StudentDashboardPage() {
         </div>
         <div className="flex items-center gap-2">
             <Languages className="h-5 w-5 text-muted-foreground"/>
-            <Select defaultValue="English">
+            <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Language" />
               </SelectTrigger>

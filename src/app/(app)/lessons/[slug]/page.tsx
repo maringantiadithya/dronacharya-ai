@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 
 
 const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
+const LANGUAGE_STORAGE_KEY = 'user-preferred-language';
 
 export default function LessonPage() {
   const params = useParams();
@@ -68,12 +69,16 @@ export default function LessonPage() {
 
     setIsTranslating(true);
     try {
-      // For now, we'll hardcode a language. In a real app, this would come from a user setting.
+      const targetLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'Hindi';
       const result = await translateText({
         textToTranslate: originalContent,
-        targetLanguage: 'Hindi',
+        targetLanguage: targetLanguage,
       });
       setTranslatedContent(result.translatedText);
+      toast({
+        title: 'Content Translated',
+        description: `The slide has been translated to ${targetLanguage}.`
+      })
     } catch (error) {
       console.error('Translation failed:', error);
       toast({
