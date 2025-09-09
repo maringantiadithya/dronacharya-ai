@@ -36,6 +36,8 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Source+Code+Pro&display=swap"
           rel="stylesheet"
         />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#8b5cf6" />
       </head>
       <body
         className={cn(

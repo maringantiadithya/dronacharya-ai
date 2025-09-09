@@ -1,84 +1,91 @@
-// Caching strategy: cache-first.
-// This means that if a resource is in the cache, it will be served from the cache.
-// If it is not in the cache, it will be fetched from the network, and then cached for future use.
-
 const CACHE_NAME = 'dronacharya-ai-cache-v1';
-// This list should include all the essential files for your app to work offline.
 const urlsToCache = [
   '/',
   '/login',
   '/dashboard',
   '/lessons',
   '/student/dashboard',
-  '/manifest.json',
-  '/favicon.ico',
-  // Add paths to other critical assets like CSS, JS, and key images if needed.
-  // Next.js static files are often hashed, so we'll cache them as they are requested.
+  '/manifest.json'
+  // Add other important pages and assets here
+  // Next.js static files are often revisioned, so caching them can be tricky without build tool integration.
+  // This basic setup will cache the main navigation routes.
 ];
 
-// Install the service worker and cache the app shell.
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
+  // Perform install steps
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('Opened cache');
-      return cache.addAll(urlsToCache);
-    })
+    caches.open(CACHE_NAME)
+      .then(cache => {
+        console.log('Opened cache');
+        // Add all core URLs to the cache. 
+        // We use {cache: 'reload'} to bypass the browser's HTTP cache.
+        const cachePromises = urlsToCache.map(urlToCache => {
+          return cache.add(new Request(urlToCache, {cache: 'reload'}));
+        });
+        return Promise.all(cachePromises);
+      })
+      .catch(err => {
+        console.error('Failed to cache', err);
+      })
   );
 });
 
-// Activate the service worker and clean up old caches.
-self.addEventListener('activate', (event) => {
-  const cacheWhitelist = [CACHE_NAME];
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheWhitelist.indexOf(cacheName) === -1) {
-            console.log('Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-});
-
-// Intercept fetch requests and serve from cache if available.
-self.addEventListener('fetch', (event) => {
-  // We only want to cache GET requests.
-  if (event.request.method !== 'GET') {
+self.addEventListener('fetch', event => {
+  // We only want to handle navigation requests for this simple example.
+  if (event.request.mode !== 'navigate') {
     return;
   }
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      // Try to get the response from the cache.
-      const cachedResponse = await cache.match(event.request);
-      if (cachedResponse) {
-        // If we found a match in the cache, return it.
-        return cachedResponse;
-      }
-
-      // If it's not in the cache, try to fetch it from the network.
-      try {
-        const networkResponse = await fetch(event.request);
-        // If the fetch is successful, clone the response and cache it.
-        if (networkResponse.ok) {
-          const responseToCache = networkResponse.clone();
-          cache.put(event.request, responseToCache);
+    caches.match(event.request)
+      .then(response => {
+        // Cache hit - return response
+        if (response) {
+          return response;
         }
-        return networkResponse;
-      } catch (error) {
-        // If the fetch fails (e.g., user is offline), you could return a fallback page.
-        // For now, it will result in the browser's default offline error for non-cached assets.
-        console.error('Fetch failed; returning offline page instead.', error);
-        // You could return a custom offline page like this:
-        // return caches.match('/offline.html');
-        return new Response('Network error occurred', {
-          status: 408,
-          headers: { 'Content-Type': 'text/plain' },
+
+        // Not in cache - try to fetch from network
+        return fetch(event.request).then(
+          networkResponse => {
+            // Check if we received a valid response
+            if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+              return networkResponse;
+            }
+
+            // IMPORTANT: Clone the response. A response is a stream
+            // and because we want the browser to consume the response
+            // as well as the cache consuming the response, we need
+            // to clone it so we have two streams.
+            const responseToCache = networkResponse.clone();
+
+            caches.open(CACHE_NAME)
+              .then(cache => {
+                cache.put(event.request, responseToCache);
+              });
+
+            return networkResponse;
+          }
+        ).catch(() => {
+            // Network request failed, and it's not in the cache.
+            // This is where you might return a custom offline page.
+            // For now, we just let the browser handle it, but the main pages are cached.
+            console.log('Fetch failed; returning offline page if available.');
         });
-      }
+      })
+  );
+});
+
+self.addEventListener('activate', event => {
+  const cacheWhitelist = [CACHE_NAME];
+  event.waitUntil(
+    caches.keys().then(cacheNames => {
+      return Promise.all(
+        cacheNames.map(cacheName => {
+          if (cacheWhitelist.indexOf(cacheName) === -1) {
+            return caches.delete(cacheName);
+          }
+        })
+      );
     })
   );
 });
