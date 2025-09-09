@@ -10,9 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
-import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -83,38 +81,24 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     const slidesWithImages = await Promise.all(
       slides.map(async slide => {
-        let imageDataUri: string | undefined = undefined;
-
         try {
           const imageGenPrompt = `A colorful, simple textbook-style illustration for children aged ${input.ageGroup}. The scene: ${slide.imagePrompt}. Bright, clear colors and easy-to-understand style.`;
 
-          console.log('Image Generation Prompt:', imageGenPrompt);
-
-          const result = await ai.generate({
-            model: googleAI.model('gemini-2.5-flash-image-preview'),
-            prompt: [
-                { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
-                { text: imageGenPrompt }
-            ],
-            config: { responseModalities: ['TEXT', 'IMAGE'] },
+          const { media } = await ai.generate({
+            prompt: imageGenPrompt,
           });
-          
-          console.log('Full AI Generate Result:', JSON.stringify(result, null, 2));
 
-          if (result && result.media && result.media.url) {
-            console.log('Image generated successfully:', result.media.url);
-            imageDataUri = result.media.url;
-          } else {
-            console.warn('Image generation returned no media.');
-          }
+          return {
+            ...slide,
+            imageDataUri: media?.url,
+          };
         } catch (e) {
-          console.error('Error during image generation:', e);
+          console.error('Error during image generation for slide:', slide.paragraph, e);
+          return {
+            ...slide,
+            imageDataUri: undefined,
+          };
         }
-
-        return {
-          ...slide,
-          imageDataUri,
-        };
       })
     );
 

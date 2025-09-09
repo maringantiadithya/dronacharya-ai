@@ -9,9 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
-import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GenerateLessonInputSchema = z.object({
   topic: z.string().describe('The topic for the lesson.'),
@@ -85,36 +83,16 @@ const generateLessonFromTopicFlow = ai.defineFlow(
         try {
           const imageGenPrompt = `A clean, simple, digital illustration for a children's lesson about "${input.topic}", suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
           
-          console.log('Image Generation Prompt:', imageGenPrompt);
-
-          const result = await ai.generate({
-            model: googleAI.model('gemini-2.5-flash-image-preview'),
-            prompt: [
-                { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
-                { text: imageGenPrompt }
-            ],
-            config: {
-              responseModalities: ['TEXT', 'IMAGE'],
-            },
+          const { media } = await ai.generate({
+            prompt: imageGenPrompt
           });
           
-          console.log('Full AI Generate Result:', JSON.stringify(result, null, 2));
-
-          if (result && result.media && result.media.url) {
-            console.log('Image generated successfully:', result.media.url);
-            return {
-              ...slide,
-              imageDataUri: result.media.url,
-            };
-          } else {
-             console.warn('Image generation returned no media.');
-             return {
-                ...slide,
-                imageDataUri: undefined,
-             }
-          }
+          return {
+            ...slide,
+            imageDataUri: media?.url,
+          };
         } catch (e) {
-          console.error('Error during image generation:', e);
+          console.error('Error during image generation for slide:', slide.title, e);
           // Return the slide without an image if generation fails
           return {
             ...slide,
