@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -9,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
@@ -89,7 +91,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
           console.log('Image Generation Prompt:', imageGenPrompt);
 
           const result = await ai.generate({
-            model: 'googleai/gemini-2.5-flash-image-preview',
+            model: googleAI.model('gemini-2.5-flash-image-preview'),
             prompt: [
                 { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
                 { text: imageGenPrompt }
