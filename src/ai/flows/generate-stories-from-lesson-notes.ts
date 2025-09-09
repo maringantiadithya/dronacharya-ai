@@ -51,6 +51,7 @@ const prompt = ai.definePrompt({
   name: 'generateStoriesFromLessonNotesPrompt',
   input: { schema: GenerateStoriesInputSchema },
   output: { schema: StoryGenPromptSchema },
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are a creative story writer who converts educational lesson notes into engaging, illustrated stories for children, presented as a series of slides.
 
 Your task is to:
