@@ -68,7 +68,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     let imageDataUri: string | undefined = undefined;
     try {
       const result = await ai.generate({
-        model: 'googleai/gemini-2.0-flash-preview-image-generation',
+        model: 'googleai/gemini-2.5-flash-image-preview',
         prompt: imagePrompt,
         config: {
           responseModalities: ['TEXT', 'IMAGE'],

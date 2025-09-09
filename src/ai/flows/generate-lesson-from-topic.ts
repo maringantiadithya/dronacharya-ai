@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent to generate a full lesson with images from a topic.
@@ -81,10 +82,10 @@ const generateLessonFromTopicFlow = ai.defineFlow(
       generatedContent.slides.map(async (slide) => {
         try {
           const { media } = await ai.generate({
-            model: 'googleai/gemini-2.0-flash-preview-image-generation',
+            model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: `Illustration for a children's lesson about "${input.topic}". Style: Engaging and colorful for ${input.ageGroup} year olds. Scene: ${slide.imagePrompt}`,
             config: {
-              responseModalities: ['IMAGE'],
+              responseModalities: ['TEXT', 'IMAGE'],
             },
           });
           return {
