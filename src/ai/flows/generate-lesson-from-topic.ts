@@ -82,19 +82,34 @@ const generateLessonFromTopicFlow = ai.defineFlow(
       generatedContent.slides.map(async (slide) => {
         try {
           const imageGenPrompt = `A clean, simple, digital illustration for a children's lesson about "${input.topic}", suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
-          const { media } = await ai.generate({
+          
+          console.log('Image Generation Prompt:', imageGenPrompt);
+
+          const result = await ai.generate({
             model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: [{ text: imageGenPrompt }],
             config: {
               responseModalities: ['TEXT', 'IMAGE'],
             },
           });
-          return {
-            ...slide,
-            imageDataUri: media.url,
-          };
+          
+          console.log('Full AI Generate Result:', JSON.stringify(result, null, 2));
+
+          if (result && result.media && result.media.url) {
+            console.log('Image generated successfully:', result.media.url);
+            return {
+              ...slide,
+              imageDataUri: result.media.url,
+            };
+          } else {
+             console.warn('Image generation returned no media.');
+             return {
+                ...slide,
+                imageDataUri: undefined,
+             }
+          }
         } catch (e) {
-          console.error(`Image generation failed for prompt: "${slide.imagePrompt}"`, e);
+          console.error('Error during image generation:', e);
           // Return the slide without an image if generation fails
           return {
             ...slide,

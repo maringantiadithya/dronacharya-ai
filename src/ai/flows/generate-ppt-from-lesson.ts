@@ -85,21 +85,35 @@ const generatePptFromLessonFlow = ai.defineFlow(
     const finalSlides = await Promise.all(
         generatedSlides.map(async (slide) => {
           const imageGenPrompt = `A clean, simple, digital illustration for a children's presentation, suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
+          
+          console.log('Image Generation Prompt:', imageGenPrompt);
 
           try {
-            const { media } = await ai.generate({
+            const result = await ai.generate({
               model: 'googleai/gemini-2.5-flash-image-preview',
               prompt: [{ text: imageGenPrompt }],
               config: {
                 responseModalities: ['TEXT', 'IMAGE'],
               },
             });
-            return {
-              ...slide,
-              imageDataUri: media.url,
-            };
+            
+            console.log('Full AI Generate Result:', JSON.stringify(result, null, 2));
+
+            if (result && result.media && result.media.url) {
+              console.log('Image generated successfully:', result.media.url);
+              return {
+                ...slide,
+                imageDataUri: result.media.url,
+              };
+            } else {
+              console.warn('Image generation returned no media.');
+              return {
+                ...slide,
+                imageDataUri: undefined,
+              };
+            }
           } catch (e) {
-            console.error(`Image generation failed for prompt: "${imageGenPrompt}"`, e);
+            console.error('Error during image generation:', e);
             // Return the slide without an image if generation fails
             return {
               ...slide,
