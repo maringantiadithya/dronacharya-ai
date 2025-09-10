@@ -41,17 +41,12 @@ export async function generateStoriesFromLessonNotes(
   return generateStoriesFromLessonNotesFlow(input);
 }
 
-const StoryGenPromptSchema = z.object({
-  title: z.string().describe("The title of the generated story."),
-  slides: z.array(StorySlideSchema.omit({ imageDataUri: true })).describe(
-    "The story, broken into an array of slides, each with a paragraph and an image prompt."
-  ),
-});
-
-const prompt = ai.definePrompt({
-  name: 'generateStoriesFromLessonNotesPrompt',
+const textGenerationPrompt = ai.definePrompt({
+  name: 'generateStoriesTextPrompt',
   input: { schema: GenerateStoriesInputSchema },
-  output: { schema: StoryGenPromptSchema },
+  output: { schema: GenerateStoriesOutputSchema.omit({ slides: true }).extend({
+    slides: z.array(StorySlideSchema.omit({ imageDataUri: true }))
+  }) },
   model: 'googleai/gemini-2.0-flash',
   prompt: `You are a creative story writer who converts educational lesson notes into engaging, illustrated stories for children, presented as a series of slides.
 
@@ -73,7 +68,9 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     outputSchema: GenerateStoriesOutputSchema,
   },
   async input => {
-    const { output } = await prompt(input);
+    const llmResponse = await textGenerationPrompt(input);
+
+    const { output } = llmResponse;
 
     if (!output || !output.slides) {
       throw new Error("Story generation failed: The AI model did not return valid story content.");

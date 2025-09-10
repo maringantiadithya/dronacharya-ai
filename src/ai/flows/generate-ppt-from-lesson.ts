@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { PLACEHOLDER_IMAGE_DATA_URI } from '@/services/placeholder';
 
 const GeneratePptInputSchema = z.object({
   lessonContext: z
@@ -45,10 +46,9 @@ export async function generatePptFromLesson(
   return generatePptFromLessonFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'generatePptFromLessonPrompt',
+const textGenerationPrompt = ai.definePrompt({
+  name: 'generatePptTextPrompt',
   input: { schema: GeneratePptInputSchema },
-  // We only need the text part from the first LLM call
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
     slides: z.array(SlideSchema.omit({ imageDataUri: true }))
   }) },
@@ -67,6 +67,7 @@ const prompt = ai.definePrompt({
   `,
 });
 
+
 const generatePptFromLessonFlow = ai.defineFlow(
   {
     name: 'generatePptFromLessonFlow',
@@ -75,7 +76,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
   },
   async (input) => {
     // 1. Generate the text content for all slides
-    const llmResponse = await prompt(input);
+    const llmResponse = await textGenerationPrompt(input);
 
     const generatedSlides = llmResponse.output?.slides;
     if (!generatedSlides) {
@@ -86,11 +87,14 @@ const generatePptFromLessonFlow = ai.defineFlow(
     const finalSlides = await Promise.all(
         generatedSlides.map(async (slide) => {
           try {
-            const imageGenPrompt = `Generate a beautiful, cinematic, and visually appealing image for a presentation slide suitable for ${input.ageGroup} year olds. The scene is: ${slide.imagePrompt}. The image should be high-quality and directly related to the slide's content.`;
+            const imageGenPrompt = `A beautiful, cinematic, and visually appealing image for a presentation slide suitable for ${input.ageGroup} year olds. The scene is: ${slide.imagePrompt}. The image should be high-quality and directly related to the slide's content.`;
             
             const { media } = await ai.generate({
-              model: 'googleai/imagen-4.0-fast-generate-001',
-              prompt: imageGenPrompt,
+              model: 'googleai/gemini-2.0-flash',
+              prompt: [
+                { media: { url: PLACEHOLDER_IMAGE_DATA_URI } },
+                { text: imageGenPrompt },
+              ],
             });
             
             return {
