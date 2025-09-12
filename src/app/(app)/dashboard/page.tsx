@@ -15,6 +15,7 @@ import {
   Presentation,
   Library,
   PlusSquare,
+  Info,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -98,6 +99,12 @@ const features = [
     labelKey: 'registerStudent.title',
     icon: UserPlus,
     descriptionKey: 'registerStudent.description',
+  },
+  {
+    href: '/about',
+    labelKey: 'about.title',
+    icon: Info,
+    descriptionKey: 'about.description',
   },
 ];
 

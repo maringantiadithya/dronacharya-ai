@@ -17,6 +17,7 @@ import {
   Presentation,
   Library,
   PlusSquare,
+  Info,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -53,6 +54,7 @@ function AppSidebar() {
     { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
     { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },
     { href: '/students', label: 'Register Student', icon: UserPlus },
+    { href: '/about', label: 'About', icon: Info },
   ];
 
   return (

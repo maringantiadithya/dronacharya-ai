@@ -28,6 +28,8 @@ export const translations = {
     'assignmentGrader.description': 'Grade student assignments with AI.',
     'registerStudent.title': 'Register Student',
     'registerStudent.description': 'Manage student accounts.',
+    'about.title': 'About Dronacharya AI',
+    'about.description': 'Learn about the features and technology.',
   },
   Hindi: {
     'dashboard.title': 'शिक्षक डैशबोर्ड',
@@ -57,6 +59,8 @@ export const translations = {
     'assignmentGrader.description': 'एआई के साथ छात्र असाइनमेंट ग्रेड करें।',
     'registerStudent.title': 'छात्र पंजीकृत करें',
     'registerStudent.description': 'छात्र खातों का प्रबंधन करें।',
+    'about.title': 'द्रोणाचार्य एआई के बारे में',
+    'about.description': 'सुविधाओं और प्रौद्योगिकी के बारे में जानें।',
   },
   // Add other languages here...
 };
