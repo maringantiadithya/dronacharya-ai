@@ -53,14 +53,6 @@ type HelpResult = {
     explanation?: string;
 }
 
-type CanvasImage = {
-    image: HTMLImageElement;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-};
-
 const colors = ['#000000', '#ef4444', '#3b82f6', '#22c55e', '#f97316'];
 
 export default function WhiteboardPage() {
@@ -77,7 +69,6 @@ export default function WhiteboardPage() {
   const [lineWidth, setLineWidth] = useState(2);
   const [history, setHistory] = useState<ImageData[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-  const [images, setImages] = useState<CanvasImage[]>([]);
 
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
@@ -125,24 +116,19 @@ export default function WhiteboardPage() {
     const canvas = canvasRef.current;
     const context = contextRef.current;
     if (!canvas || !context) return;
-
-    context.clearRect(0, 0, canvas.width, canvas.height);
     
-    if (historyIndex >= 0 && history[historyIndex]) {
+    if (history[historyIndex]) {
         context.putImageData(history[historyIndex], 0, 0);
+    } else {
+        context.clearRect(0, 0, canvas.width, canvas.height);
     }
-
-    images.forEach(img => {
-        context.drawImage(img.image, img.x, img.y, img.width, img.height);
-    });
-  }, [history, historyIndex, images]);
+  }, [history, historyIndex]);
 
   const handleUndo = () => {
     if (historyIndex > 0) {
       setHistoryIndex(historyIndex - 1);
       const imageData = history[historyIndex - 1];
       contextRef.current?.putImageData(imageData, 0, 0);
-      redrawCanvas();
     }
   };
 
@@ -151,7 +137,6 @@ export default function WhiteboardPage() {
       setHistoryIndex(historyIndex + 1);
       const imageData = history[historyIndex + 1];
       contextRef.current?.putImageData(imageData, 0, 0);
-      redrawCanvas();
     }
   };
 
@@ -176,14 +161,13 @@ export default function WhiteboardPage() {
           contextRef.current.putImageData(tempImageData, 0, 0);
         }
         
-        redrawCanvas();
-        
         // Save the initial blank state only once, after the canvas has dimensions
         if (history.length === 0 && canvas.width > 0 && canvas.height > 0) {
           const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
           setHistory([initialImageData]);
           setHistoryIndex(0);
         }
+        redrawCanvas();
       }
     };
   
@@ -199,9 +183,7 @@ export default function WhiteboardPage() {
         resizeObserver.unobserve(canvas.parentElement);
       }
     };
-    // The dependency array is carefully chosen to avoid re-running this complex setup unnecessarily.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isMounted]);
+  }, [isMounted, redrawCanvas, history.length]);
   
   const startDrawing = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
     const context = contextRef.current;
@@ -253,18 +235,19 @@ export default function WhiteboardPage() {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !contextRef.current) return;
 
     const reader = new FileReader();
     reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-            setImages(prev => [...prev, { image: img, x: 50, y: 50, width: img.width / 2, height: img.height / 2 }]);
-            redrawCanvas();
+            contextRef.current?.drawImage(img, 50, 50, img.width / 2, img.height / 2);
+            saveToHistory();
         };
         img.src = event.target?.result as string;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const startCamera = async () => {
