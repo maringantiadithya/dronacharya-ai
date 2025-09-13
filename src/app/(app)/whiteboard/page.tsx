@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
-import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
+import { getWhiteboardHelp, type GetWhiteboardHelpOutput } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
 import { detectEmotionFromImage, type DetectEmotionOutput } from '@/ai/flows/detect-emotion-from-image';
 import { generateQuizFromContext } from '@/ai/flows/generate-quiz-from-context';
@@ -26,17 +26,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
 import { Label } from '@/components/ui/label';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from '@/components/ui/carousel';
 
 
-type AnalysisResult = {
-  text?: string;
-  mistakes?: AnalyzeWhiteboardForMistakesOutput['mistakes'];
-}
-
-type HelpResult = {
-    text?: string;
-    explanation?: string;
-}
+type AnalysisResult = AnalyzeWhiteboardForMistakesOutput;
+type HelpResult = GetWhiteboardHelpOutput;
 
 const colors = ['#000000', '#ef4444', '#3b82f6', '#22c55e', '#f97316'];
 
@@ -386,16 +386,16 @@ export default function WhiteboardPage() {
         return;
       }
 
-      const { mistakes } = await analyzeWhiteboardForMistakes({ whiteboardContent: text });
+      const analysisData = await analyzeWhiteboardForMistakes({ whiteboardContent: text });
       
-      if (mistakes && mistakes.length > 0) {
-        setMistakeAlert({ text, mistakes });
+      if (analysisData.mistakes && analysisData.mistakes.length > 0) {
+        setMistakeAlert(analysisData);
       } else {
         setMistakeAlert(null);
       }
 
       if(!isAuto) {
-        setAnalysisResult({ text, mistakes });
+        setAnalysisResult(analysisData);
       }
 
     } catch (error) {
@@ -437,8 +437,8 @@ export default function WhiteboardPage() {
         return;
       }
 
-      const { explanation } = await getWhiteboardHelp({ whiteboardContent: text });
-      setHelpResult({ text, explanation });
+      const helpData = await getWhiteboardHelp({ whiteboardContent: text });
+      setHelpResult(helpData);
 
     } catch (error) {
         console.error('Error getting help:', error);
@@ -622,56 +622,64 @@ export default function WhiteboardPage() {
               </div>
             </div>
 
-            {isAnalyzing && (
+            {(isAnalyzing || isGettingHelp) && (
                 <div className="flex items-center justify-center p-4">
                     <Loader2 className="h-6 w-6 animate-spin text-primary"/>
                 </div>
             )}
+            
             {analysisResult && (
-              <Card>
-                <CardContent className="p-4 space-y-4">
-                    <div>
-                        <h4 className="font-semibold mb-2">Analysis Result:</h4>
-                        {analysisResult.mistakes && analysisResult.mistakes.length > 0 ? (
-                             <ul className="space-y-3">
-                                {analysisResult.mistakes.map((m, i) => (
-                                    <li key={i} className="text-sm border-l-2 border-destructive pl-3">
-                                        <span><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></span>
-                                        <p className="mt-1"><span><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></span></p>
-                                        <p className="mt-2 text-muted-foreground">{m.explanation}</p>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <Alert>
-                                <AlertCircle className="h-4 w-4"/>
-                                <AlertTitle>No Mistakes Found!</AlertTitle>
-                                <AlertDescription>
-                                    The content on the whiteboard appears to be correct.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </div>
-                </CardContent>
-              </Card>
+              <div className="space-y-2">
+                 <h4 className="font-semibold text-sm">Analysis Result:</h4>
+                 {analysisResult.mistakes && analysisResult.mistakes.length > 0 ? (
+                    <Carousel className="w-full">
+                      <CarouselContent>
+                        {analysisResult.mistakes.map((mistake, index) => (
+                           <CarouselItem key={index}>
+                              <Card className="p-4 bg-background">
+                                <CardTitle className="text-base flex items-center gap-2 mb-2">
+                                  <Badge variant="destructive">{mistake.title}</Badge>
+                                </CardTitle>
+                                <div className="text-xs space-y-3">
+                                  <p><span className="font-semibold">Error:</span> <i className="font-mono">{mistake.error}</i></p>
+                                  <p><span className="font-semibold">Correction:</span> <i className="font-mono text-green-600">{mistake.correction}</i></p>
+                                  <p className="text-muted-foreground">{mistake.explanation}</p>
+                                </div>
+                              </Card>
+                           </CarouselItem>
+                        ))}
+                      </CarouselContent>
+                      <CarouselPrevious className="-left-3" />
+                      <CarouselNext className="-right-3" />
+                    </Carousel>
+                 ) : (
+                    <Alert>
+                        <AlertCircle className="h-4 w-4"/>
+                        <AlertTitle>No Mistakes Found!</AlertTitle>
+                        <AlertDescription>The content appears to be correct.</AlertDescription>
+                    </Alert>
+                 )}
+              </div>
             )}
-
-            {isGettingHelp && (
-                 <div className="flex items-center justify-center p-4">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary"/>
-                </div>
-            )}
+            
             {helpResult && (
-              <Card>
-                <CardContent className="p-4 space-y-4">
-                   <div>
-                        <h4 className="font-semibold mb-2">Here's some help:</h4>
-                        {helpResult.explanation && (
-                            <p className="text-sm whitespace-pre-wrap leading-relaxed">{helpResult.explanation}</p>
-                        )}
-                    </div>
-                </CardContent>
-              </Card>
+               <div className="space-y-2">
+                 <h4 className="font-semibold text-sm">Here's some help:</h4>
+                 <Carousel className="w-full">
+                   <CarouselContent>
+                     {helpResult.steps.map((step, index) => (
+                       <CarouselItem key={index}>
+                         <Card className="p-4 bg-background">
+                           <CardTitle className="text-base font-semibold mb-2">{index + 1}. {step.title}</CardTitle>
+                           <p className="text-xs text-muted-foreground">{step.description}</p>
+                         </Card>
+                       </CarouselItem>
+                     ))}
+                   </CarouselContent>
+                   <CarouselPrevious className="-left-3" />
+                   <CarouselNext className="-right-3" />
+                 </Carousel>
+               </div>
             )}
 
             <Separator />
@@ -766,8 +774,9 @@ export default function WhiteboardPage() {
                  <ul className="space-y-3">
                     {mistakeAlert.mistakes.map((m, i) => (
                         <li key={i} className="text-sm border-l-2 border-destructive pl-4 py-2 bg-muted/50 rounded-r-md">
-                            <p><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></p>
-                            <p className="mt-1"><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></p>
+                            <p><Badge variant="destructive">{m.title}</Badge></p>
+                            <p className="mt-2"><span className="font-semibold">Error:</span> <i className="font-mono">{m.error}</i></p>
+                            <p className="mt-1"><span className="font-semibold">Correction:</span> <i className="font-mono text-green-600">{m.correction}</i></p>
                             <p className="mt-2 text-muted-foreground">{m.explanation}</p>
                         </li>
                     ))}

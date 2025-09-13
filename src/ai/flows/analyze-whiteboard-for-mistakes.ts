@@ -18,6 +18,7 @@ const AnalyzeWhiteboardForMistakesInputSchema = z.object({
 export type AnalyzeWhiteboardForMistakesInput = z.infer<typeof AnalyzeWhiteboardForMistakesInputSchema>;
 
 const MistakeSchema = z.object({
+    title: z.string().describe("A short title summarizing the mistake (e.g., 'Spelling Error', 'Calculation Mistake')."),
     error: z.string().describe("The specific mistake identified."),
     correction: z.string().describe("The suggested correction for the mistake."),
     explanation: z.string().describe("A brief explanation of why it was a mistake and why the correction is right.")
@@ -26,7 +27,7 @@ const MistakeSchema = z.object({
 const AnalyzeWhiteboardForMistakesOutputSchema = z.object({
   mistakes: z
     .array(MistakeSchema)
-    .describe('A list of mistakes found, with corrections and explanations.'),
+    .describe('A list of mistakes found, with titles, corrections, and explanations.'),
 });
 export type AnalyzeWhiteboardForMistakesOutput = z.infer<
   typeof AnalyzeWhiteboardForMistakesOutputSchema
@@ -46,7 +47,12 @@ const prompt = ai.definePrompt({
   prompt: `You are an expert proofreader and teaching assistant.
 You will receive text content from a whiteboard that a teacher has written. Your task is to meticulously analyze it for any errors (e.g., math calculation errors, spelling mistakes, grammatical errors, factual inaccuracies).
 
-If you find mistakes, identify each one, provide a correction, and explain why it was wrong.
+If you find mistakes, present each one as a separate item with:
+1.  A short, clear title for the mistake.
+2.  The identified error.
+3.  The suggested correction.
+4.  A helpful explanation.
+
 If there are no mistakes, return an empty array for the mistakes field.
 
 Whiteboard Content:
