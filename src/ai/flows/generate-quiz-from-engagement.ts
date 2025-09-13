@@ -46,6 +46,7 @@ const prompt = ai.definePrompt({
   name: 'generateQuizFromEngagementPrompt',
   input: { schema: GenerateQuizInputSchema },
   output: { schema: GenerateQuizOutputSchema },
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert educator who creates quizzes for students.
 You will receive the lesson content and the students' dominant engagement level.
 Your task is to generate a short, 3-question multiple-choice quiz based on the lesson content.

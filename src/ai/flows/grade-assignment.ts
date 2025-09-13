@@ -41,6 +41,7 @@ const prompt = ai.definePrompt({
   name: 'gradeAssignmentPrompt',
   input: { schema: GradeAssignmentInputSchema },
   output: { schema: GradeAssignmentOutputSchema },
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert, friendly, and encouraging teaching assistant responsible for grading student assignments.
 You will receive the student's submission, along with some context about the assignment.
 

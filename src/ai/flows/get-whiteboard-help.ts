@@ -36,6 +36,7 @@ const prompt = ai.definePrompt({
   name: 'getWhiteboardHelpPrompt',
   input: { schema: GetWhiteboardHelpInputSchema },
   output: { schema: GetWhiteboardHelpOutputSchema },
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert teaching assistant.
 A teacher is stuck explaining a topic or a problem on the whiteboard and needs your help.
 You will receive the text content from the whiteboard. Your task is to provide a detailed, step-by-step explanation of the topic or problem.
