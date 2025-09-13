@@ -13,35 +13,19 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { detectStudentEngagement, DetectStudentEngagementOutput } from '@/ai/flows/detect-student-engagement';
 import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text';
-import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye, Activity, Pen, Eraser, Undo, Redo, Image as ImageIcon, Check } from 'lucide-react';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-} from '@/components/ui/chart';
-import { PieChart, Pie, Cell } from 'recharts';
+import { detectEmotionFromImage, type DetectEmotionOutput } from '@/ai/flows/detect-emotion-from-image';
+import { generateQuizFromContext } from '@/ai/flows/generate-quiz-from-context';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye, Activity, Pen, Eraser, Undo, Redo, Image as ImageIcon, Check, UserX } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { Progress } from '@/components/ui/progress';
 
-type EngagementStatus = 'High' | 'Medium' | 'Low' | 'Undetermined';
-
-const ENGAGEMENT_COLORS: { [key in EngagementStatus]: string } = {
-  High: 'hsl(var(--chart-2))',
-  Medium: 'hsl(var(--chart-4))',
-  Low: 'hsl(var(--chart-5))',
-  'Undetermined': 'hsl(var(--muted))',
-};
 
 type AnalysisResult = {
   text?: string;
@@ -54,6 +38,10 @@ type HelpResult = {
 }
 
 const colors = ['#000000', '#ef4444', '#3b82f6', '#22c55e', '#f97316'];
+
+const BOREDOM_EMOTIONS = ['bored', 'tired', 'sad', 'neutral'];
+const ENGAGEMENT_EMOTIONS = ['happy', 'surprised', 'focused'];
+const BOREDOM_THRESHOLD = 3; // 3 consecutive bored detections to trigger quiz
 
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
@@ -82,19 +70,11 @@ export default function WhiteboardPage() {
   const [mistakeAlert, setMistakeAlert] = useState<AnalysisResult | null>(null);
   const [isMistakeDialogOpen, setIsMistakeDialogOpen] = useState(false);
 
-
   const [isGettingHelp, setIsGettingHelp] = useState(false);
   const [helpResult, setHelpResult] = useState<HelpResult | null>(null);
 
-  const [engagementResult, setEngagementResult] = useState<DetectStudentEngagementOutput | null>(null);
-  const [engagementData, setEngagementData] = useState<
-    { status: EngagementStatus; count: number; fill: string }[]
-  >([
-    { status: 'High', count: 0, fill: ENGAGEMENT_COLORS['High'] },
-    { status: 'Medium', count: 0, fill: ENGAGEMENT_COLORS['Medium'] },
-    { status: 'Low', count: 0, fill: ENGAGEMENT_COLORS['Low'] },
-    { status: 'Undetermined', count: 1, fill: ENGAGEMENT_COLORS['Undetermined'] },
-  ]);
+  const [emotionResult, setEmotionResult] = useState<DetectEmotionOutput | null>(null);
+  const [boredomCount, setBoredomCount] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -161,7 +141,6 @@ export default function WhiteboardPage() {
           contextRef.current.putImageData(tempImageData, 0, 0);
         }
         
-        // Save the initial blank state only once, after the canvas has dimensions
         if (history.length === 0 && canvas.width > 0 && canvas.height > 0) {
           const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
           setHistory([initialImageData]);
@@ -200,7 +179,7 @@ export default function WhiteboardPage() {
       context.lineWidth = lineWidth;
     } else { // Eraser
       context.globalCompositeOperation = 'destination-out';
-      context.lineWidth = 20; // Eraser size
+      context.lineWidth = 20;
     }
   };
 
@@ -245,7 +224,7 @@ export default function WhiteboardPage() {
         title: 'Canvas Not Ready',
         description: 'Please wait a moment for the whiteboard to load before adding an image.',
       });
-      e.target.value = ''; // Clear the input
+      e.target.value = '';
       return;
     }
 
@@ -253,7 +232,7 @@ export default function WhiteboardPage() {
     reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-            redrawCanvas(); // Ensure current drawing is on canvas
+            redrawCanvas();
             context.drawImage(img, 50, 50, img.width / 2, img.height / 2);
             saveToHistory();
         };
@@ -306,6 +285,8 @@ export default function WhiteboardPage() {
   const handleStopSession = () => {
     setIsSessionActive(false);
     stopCamera();
+    setBoredomCount(0);
+    setEmotionResult(null);
   }
   
   const getCanvasImageData = (): string => {
@@ -326,18 +307,13 @@ export default function WhiteboardPage() {
     return tempCanvas.toDataURL('image/png');
   };
   
-  const handleGenerateQuiz = async () => {
-    const dominantEngagement = engagementData.reduce(
-      (max, current) => (current.count > max.count ? current : max),
-      engagementData[0]
-    ).status;
-
+  const handleGenerateQuiz = useCallback(async () => {
     const handwritingImage = getCanvasImageData();
     if (!handwritingImage) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Could not find whiteboard content.',
+        description: 'Could not find whiteboard content to generate a quiz from.',
       });
       return;
     }
@@ -352,29 +328,19 @@ export default function WhiteboardPage() {
          toast({
           variant: 'destructive',
           title: 'Empty Whiteboard',
-          description: 'The AI could not read any text. Please write clearly.',
+          description: 'The AI could not read any text. Please write clearly before generating a quiz.',
         });
         setIsGeneratingQuiz(false);
         return;
       }
 
-      const engagementLevelForQuiz = {
-        'High': 'Active',
-        'Medium': 'Active',
-        'Low': 'Bored',
-        'Undetermined': 'Not Engaged',
-      }[dominantEngagement] as 'Active' | 'Bored' | 'Playing' | 'Not Engaged';
-
-
-      const { quiz } = await generateQuizFromEngagement({
-        lessonContent,
-        engagementLevel: engagementLevelForQuiz,
-      });
+      const { quiz } = await generateQuizFromContext({ lessonContent });
       
       localStorage.setItem('generatedQuiz', JSON.stringify(quiz));
       localStorage.setItem('lessonContent', lessonContent);
       
       router.push('/quiz');
+
     } catch (error) {
       console.error('Error generating quiz:', error);
       toast({
@@ -385,7 +351,7 @@ export default function WhiteboardPage() {
     } finally {
       setIsGeneratingQuiz(false);
     }
-  };
+  }, [router, toast]);
 
   const handleAnalyze = useCallback(async (isAuto: boolean = false) => {
     const handwritingImage = getCanvasImageData();
@@ -484,26 +450,17 @@ export default function WhiteboardPage() {
         setIsGettingHelp(false);
     }
   }
-  
-  const updateEngagementData = useCallback((newStatus: EngagementStatus) => {
-    setEngagementData((prevData) => {
-      const newData = [...prevData];
-      const statusIndex = newData.findIndex((d) => d.status === newStatus);
-      if (statusIndex !== -1) {
-        newData[statusIndex] = {
-          ...newData[statusIndex],
-          count: newData[statusIndex].count + 1,
-        };
-      }
-      if (newData.every(d => d.count === 0)) {
-        const notEngagedIndex = newData.findIndex(d => d.status === 'Undetermined');
-        if (notEngagedIndex !== -1) {
-          newData[notEngagedIndex].count = 1;
-        }
-      }
-      return newData;
-    });
-  }, []);
+
+  useEffect(() => {
+    if (boredomCount >= BOREDOM_THRESHOLD && !isGeneratingQuiz) {
+      toast({
+        title: 'Disengagement Detected!',
+        description: 'Students seem bored. Generating a quiz to re-engage them.',
+      });
+      handleGenerateQuiz();
+      setBoredomCount(0); // Reset after triggering
+    }
+  }, [boredomCount, isGeneratingQuiz, handleGenerateQuiz, toast]);
 
   useEffect(() => {
     let engagementInterval: NodeJS.Timeout | undefined = undefined;
@@ -528,9 +485,17 @@ export default function WhiteboardPage() {
           const imageDataUri = canvas.toDataURL('image/jpeg');
 
           try {
-            const result = await detectStudentEngagement({ imageDataUri });
-            setEngagementResult(result);
-            updateEngagementData(result.engagementStatus);
+            const result = await detectEmotionFromImage({ imageDataUri });
+            setEmotionResult(result);
+
+            if (BOREDOM_EMOTIONS.includes(result.emotion) && result.confidence > 0.6) {
+                setBoredomCount(prev => prev + 1);
+            } else if (ENGAGEMENT_EMOTIONS.includes(result.emotion)) {
+                setBoredomCount(prev => Math.max(0, prev - 2)); // Recover faster
+            } else {
+                setBoredomCount(prev => Math.max(0, prev - 1));
+            }
+
           } catch (error) {
             console.error('Error analyzing engagement:', error);
           }
@@ -540,9 +505,8 @@ export default function WhiteboardPage() {
     };
 
     if (isSessionActive && hasCameraPermission) {
-      // Run once immediately, then set the interval
       captureAndAnalyzeEngagement();
-      engagementInterval = setInterval(captureAndAnalyzeEngagement, 5000); // Analyze every 5 seconds
+      engagementInterval = setInterval(captureAndAnalyzeEngagement, 5000);
     }
     
     return () => {
@@ -550,7 +514,8 @@ export default function WhiteboardPage() {
         clearInterval(engagementInterval);
       }
     };
-  }, [isSessionActive, hasCameraPermission, isProcessing, updateEngagementData]);
+  }, [isSessionActive, hasCameraPermission, isProcessing]);
+
 
   useEffect(() => {
     let analysisInterval: NodeJS.Timeout | undefined = undefined;
@@ -565,19 +530,6 @@ export default function WhiteboardPage() {
       }
     };
   }, [isSessionActive, handleAnalyze]);
-
-  const chartData = useMemo(() => engagementData.filter(d => d.count > 0), [engagementData]);
-
-  const chartConfig = useMemo(() => {
-    const total = engagementData.reduce((sum, d) => sum + d.count, 0) || 1;
-    return engagementData.reduce((acc, item) => {
-      acc[item.status] = {
-        label: `${item.status}: ${((item.count / total) * 100).toFixed(0)}%`,
-        color: item.fill,
-      };
-      return acc;
-    }, {} as any);
-  }, [engagementData]);
 
   if (!isMounted) {
     return null;
@@ -762,59 +714,38 @@ export default function WhiteboardPage() {
                 </Button>
             )}
             
-             <ChartContainer
-                config={chartConfig}
-                className="mx-auto aspect-square h-[200px]"
-              >
-              <PieChart>
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
-                <Pie data={chartData} dataKey="count" nameKey="status" innerRadius={60} outerRadius={80} strokeWidth={5}>
-                  {chartData.map((entry) => (
-                    <Cell key={`cell-${entry.status}`} fill={entry.fill} />
-                  ))}
-                </Pie>
-                 <ChartLegend content={<ChartLegendContent nameKey="status" />} className="-mt-4" />
-              </PieChart>
-            </ChartContainer>
-
-             <Card className="p-4 space-y-3">
+            <Card className="p-4 space-y-3">
                 <CardTitle className="text-base flex items-center gap-2">
                     <Activity className="size-5" />
-                    <span>Engagement Analysis</span>
+                    <span>Emotion & Engagement</span>
                 </CardTitle>
-                {engagementResult ? (
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between text-sm">
-                            <span className="font-medium">Status:</span>
-                            <Badge variant={engagementResult.engagementStatus === 'Low' ? 'destructive' : 'secondary'}>{engagementResult.engagementStatus}</Badge>
-                        </div>
-                        <div className="space-y-1">
-                            <Label className="text-sm">Confidence</Label>
-                            <Progress value={engagementResult.confidenceScore * 100} />
-                        </div>
-                        <p className="text-xs text-muted-foreground pt-1">{engagementResult.analysis}</p>
-                        
-                        {engagementResult.observedBehaviors.length > 0 && (
-                            <div className="space-y-2">
-                                <p className="font-medium text-sm">Observed Behaviors:</p>
-                                <div className="space-y-1">
-                                {engagementResult.observedBehaviors.map((b, i) => (
-                                    <p key={i} className="text-xs text-muted-foreground"> - {b.behavior}</p>
-                                ))}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                {isSessionActive ? (
+                  emotionResult ? (
+                      <div className="space-y-3">
+                          <div className="flex items-center justify-between text-sm">
+                              <span className="font-medium">Detected Emotion:</span>
+                              <Badge variant={BOREDOM_EMOTIONS.includes(emotionResult.emotion) ? 'destructive' : 'secondary'}>
+                                {emotionResult.emotion} ({Math.round(emotionResult.confidence * 100)}%)
+                              </Badge>
+                          </div>
+                          <div className="space-y-1">
+                              <Label className="text-sm flex items-center gap-2"><UserX className="size-4"/> Boredom Level</Label>
+                              <Progress value={(boredomCount / BOREDOM_THRESHOLD) * 100} />
+                          </div>
+                      </div>
+                  ): (
+                      <div className="flex items-center justify-center py-4">
+                          <Loader2 className="h-6 w-6 animate-spin text-primary"/>
+                      </div>
+                  )
                 ): (
-                    <p className="text-sm text-muted-foreground text-center py-4">Start a session to see engagement analysis.</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">Start a session to analyze engagement.</p>
                 )}
-             </Card>
-            <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz || !isSessionActive}>
+            </Card>
+
+            <Button className="w-full" onClick={handleGenerateQuiz} disabled={isGeneratingQuiz}>
               {isGeneratingQuiz ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
-              Generate Quiz
+              Manual Quiz
             </Button>
             
           </CardContent>
