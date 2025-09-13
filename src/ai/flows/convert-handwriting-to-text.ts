@@ -32,6 +32,7 @@ const prompt = ai.definePrompt({
   name: 'convertHandwritingToTextPrompt',
   input: {schema: ConvertHandwritingToTextInputSchema},
   output: {schema: ConvertHandwritingToTextOutputSchema},
+  model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert at reading handwriting and converting it to text.
 You will be provided with an image of handwriting. Your task is to accurately transcribe the handwriting into text.
 If there is no readable text, return an empty string for the text field.
