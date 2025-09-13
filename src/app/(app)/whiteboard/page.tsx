@@ -18,7 +18,7 @@ import { convertHandwritingToText } from '@/ai/flows/convert-handwriting-to-text
 import { generateQuizFromEngagement } from '@/ai/flows/generate-quiz-from-engagement';
 import { getWhiteboardHelp } from '@/ai/flows/get-whiteboard-help';
 import { analyzeWhiteboardForMistakes, type AnalyzeWhiteboardForMistakesOutput } from '@/ai/flows/analyze-whiteboard-for-mistakes';
-import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye, Activity } from 'lucide-react';
+import { Camera, PlayCircle, MonitorStop, Loader2, Lightbulb, ClipboardCheck, HelpCircle, AlertCircle, Eye, Activity, Pen, Eraser, Undo, Redo, Image as ImageIcon, Check } from 'lucide-react';
 import {
   ChartContainer,
   ChartTooltip,
@@ -32,6 +32,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 
 type EngagementStatus = 'High' | 'Medium' | 'Low' | 'Undetermined';
 
@@ -52,14 +53,31 @@ type HelpResult = {
     explanation?: string;
 }
 
+type CanvasImage = {
+    image: HTMLImageElement;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+};
+
+const colors = ['#000000', '#ef4444', '#3b82f6', '#22c55e', '#f97316'];
+
 export default function WhiteboardPage() {
   const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const [isDrawing, setIsDrawing] = useState(false);
+  const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
+  const [color, setColor] = useState('#000000');
+  const [lineWidth, setLineWidth] = useState(2);
+  const [history, setHistory] = useState<ImageData[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [images, setImages] = useState<CanvasImage[]>([]);
 
   const [isSessionActive, setIsSessionActive] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(
@@ -91,40 +109,73 @@ export default function WhiteboardPage() {
   const videoCaptureCanvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  const saveToHistory = useCallback(() => {
+    const canvas = canvasRef.current;
+    const context = contextRef.current;
+    if (!canvas || !context) return;
+    
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(imageData);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  }, [history, historyIndex]);
+
+  const redrawCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    const context = contextRef.current;
+    if (!canvas || !context) return;
+
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    
+    if (historyIndex >= 0 && history[historyIndex]) {
+        context.putImageData(history[historyIndex], 0, 0);
+    }
+
+    images.forEach(img => {
+        context.drawImage(img.image, img.x, img.y, img.width, img.height);
+    });
+  }, [history, historyIndex, images]);
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      setHistoryIndex(historyIndex - 1);
+      const imageData = history[historyIndex - 1];
+      contextRef.current?.putImageData(imageData, 0, 0);
+      redrawCanvas();
+    }
+  };
+
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      setHistoryIndex(historyIndex + 1);
+      const imageData = history[historyIndex + 1];
+      contextRef.current?.putImageData(imageData, 0, 0);
+      redrawCanvas();
+    }
+  };
+
   useEffect(() => {
     setIsMounted(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     contextRef.current = canvas.getContext('2d', { willReadFrequently: true });
-    if(contextRef.current){
-        contextRef.current.lineCap = "round";
-        contextRef.current.strokeStyle = "black";
-        contextRef.current.lineWidth = 2;
-    }
     
     const resizeCanvas = () => {
         const parent = canvas.parentElement;
         if(parent) {
-            const tempCanvas = document.createElement('canvas');
-            const tempCtx = tempCanvas.getContext('2d');
-            if (tempCtx) {
-              if (canvas.width > 0 && canvas.height > 0) {
-                tempCanvas.width = canvas.width;
-                tempCanvas.height = canvas.height;
-                tempCtx.drawImage(canvas, 0, 0);
-              }
-              canvas.width = parent.clientWidth;
-              canvas.height = parent.clientHeight;
-              if (tempCanvas.width > 0 && tempCanvas.height > 0) {
-                  contextRef.current?.drawImage(tempCanvas, 0, 0);
-              }
-              if(contextRef.current){
-                  contextRef.current.lineCap = "round";
-                  contextRef.current.strokeStyle = "black";
-                  contextRef.current.lineWidth = 2;
-              }
+            // Save current canvas content
+            const tempImageData = contextRef.current?.getImageData(0, 0, canvas.width, canvas.height);
+            
+            canvas.width = parent.clientWidth;
+            canvas.height = parent.clientHeight;
+            
+            // Restore content
+            if (tempImageData) {
+                contextRef.current?.putImageData(tempImageData, 0, 0);
             }
+            redrawCanvas(); // Also redraw images
         }
     }
     
@@ -134,48 +185,83 @@ export default function WhiteboardPage() {
       resizeObserver.observe(canvas.parentElement);
       resizeCanvas();
     }
+    
+    // Save the initial blank state
+    if (contextRef.current && history.length === 0) {
+        const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
+        setHistory([initialImageData]);
+        setHistoryIndex(0);
+    }
 
     return () => {
       if (canvas.parentElement) {
         resizeObserver.unobserve(canvas.parentElement);
       }
     };
-  }, [isMounted]);
+  }, [isMounted, redrawCanvas, history.length]);
   
   const startDrawing = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
+    const context = contextRef.current;
+    if (!context) return;
+    
     const { offsetX, offsetY } = getCoordinates(nativeEvent);
-    contextRef.current?.beginPath();
-    contextRef.current?.moveTo(offsetX, offsetY);
+    context.beginPath();
+    context.moveTo(offsetX, offsetY);
     setIsDrawing(true);
+    
+    if (tool === 'pen') {
+      context.globalCompositeOperation = 'source-over';
+      context.strokeStyle = color;
+      context.lineWidth = lineWidth;
+    } else { // Eraser
+      context.globalCompositeOperation = 'destination-out';
+      context.lineWidth = 20; // Eraser size
+    }
   };
 
   const stopDrawing = () => {
     contextRef.current?.closePath();
+    if(isDrawing) {
+      saveToHistory();
+    }
     setIsDrawing(false);
   };
 
   const draw = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
-    if (!isDrawing) {
-      return;
-    }
+    if (!isDrawing) return;
     const { offsetX, offsetY } = getCoordinates(nativeEvent);
     contextRef.current?.lineTo(offsetX, offsetY);
     contextRef.current?.stroke();
   };
   
   const getCoordinates = (event: MouseEvent | TouchEvent) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return {offsetX: 0, offsetY: 0};
+    const rect = canvas.getBoundingClientRect();
+
     if (event instanceof MouseEvent) {
-      return { offsetX: event.offsetX, offsetY: event.offsetY };
+      return { offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
     }
-    if (event.touches && event.touches.length > 0) {
-      const touch = event.touches[0];
-      const rect = (event.target as HTMLElement).getBoundingClientRect();
-      return {
-        offsetX: touch.clientX - rect.left,
-        offsetY: touch.clientY - rect.top,
-      };
+    if (event instanceof TouchEvent && event.touches[0]) {
+      return { offsetX: event.touches[0].clientX - rect.left, offsetY: event.touches[0].clientY - rect.top };
     }
-    return { offsetX: 0, offsetY: 0 };
+    return {offsetX: 0, offsetY: 0};
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+            setImages(prev => [...prev, { image: img, x: 50, y: 50, width: img.width / 2, height: img.height / 2 }]);
+            redrawCanvas();
+        };
+        img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
   const startCamera = async () => {
@@ -233,10 +319,8 @@ export default function WhiteboardPage() {
     const tempCtx = tempCanvas.getContext('2d');
 
     if (tempCtx) {
-        // Fill the background with white
         tempCtx.fillStyle = 'white';
         tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-        // Draw the original canvas content on top
         tempCtx.drawImage(canvas, 0, 0);
     }
     
@@ -275,7 +359,6 @@ export default function WhiteboardPage() {
         return;
       }
 
-      // We need to map our more detailed engagement to the simpler one the quiz expects
       const engagementLevelForQuiz = {
         'High': 'Active',
         'Medium': 'Active',
@@ -413,7 +496,6 @@ export default function WhiteboardPage() {
           count: newData[statusIndex].count + 1,
         };
       }
-      // Ensure there's always some data to show in the chart
       if (newData.every(d => d.count === 0)) {
         const notEngagedIndex = newData.findIndex(d => d.status === 'Undetermined');
         if (notEngagedIndex !== -1) {
@@ -469,12 +551,11 @@ export default function WhiteboardPage() {
     };
   }, [isSessionActive, hasCameraPermission, isProcessing, updateEngagementData]);
 
-  // Effect for automatic whiteboard analysis
   useEffect(() => {
     let analysisInterval: NodeJS.Timeout | undefined = undefined;
 
     if (isSessionActive) {
-      analysisInterval = setInterval(() => handleAnalyze(true), 30000); // Analyze every 30 seconds
+      analysisInterval = setInterval(() => handleAnalyze(true), 30000);
     }
     
     return () => {
@@ -506,6 +587,34 @@ export default function WhiteboardPage() {
     <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 lg:grid-cols-12">
       <div className="lg:col-span-9 p-4 flex flex-col">
         <Card className="flex-grow flex flex-col border-0 shadow-none relative">
+          <CardHeader className="absolute top-2 left-1/2 -translate-x-1/2 z-10 p-0">
+             <div className="flex items-center gap-2 p-2 rounded-lg bg-background/80 backdrop-blur-sm border shadow-md">
+                <Button variant={tool === 'pen' ? 'secondary' : 'ghost'} size="icon" onClick={() => setTool('pen')}>
+                    <Pen className="size-5" />
+                </Button>
+                <Button variant={tool === 'eraser' ? 'secondary' : 'ghost'} size="icon" onClick={() => setTool('eraser')}>
+                    <Eraser className="size-5" />
+                </Button>
+                <Separator orientation="vertical" className="h-8 mx-1" />
+                {colors.map(c => (
+                    <button key={c} onClick={() => setColor(c)} className="size-8 rounded-full border-2" style={{ backgroundColor: c, borderColor: color === c ? 'hsl(var(--primary))' : 'transparent' }}>
+                       {color === c && <Check className="size-5 text-white stroke-[3px]" />}
+                    </button>
+                ))}
+                <Separator orientation="vertical" className="h-8 mx-1" />
+                <Button variant="ghost" size="icon" onClick={handleUndo} disabled={historyIndex <= 0}>
+                    <Undo className="size-5" />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={handleRedo} disabled={historyIndex >= history.length - 1}>
+                    <Redo className="size-5" />
+                </Button>
+                 <Separator orientation="vertical" className="h-8 mx-1" />
+                 <Button variant="ghost" size="icon" onClick={() => imageInputRef.current?.click()}>
+                    <ImageIcon className="size-5" />
+                </Button>
+                <input type="file" ref={imageInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
+             </div>
+          </CardHeader>
           <CardContent className="flex-grow p-0 relative rounded-lg border">
             <canvas 
               ref={canvasRef} 
