@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Progress } from '@/components/ui/progress';
+import { Label } from '@/components/ui/label';
 
 
 type AnalysisResult = {
