@@ -28,9 +28,7 @@ const GenerateQuizFromContextOutputSchema = z.object({
     title: z.string().describe('A suitable title for the quiz based on the lesson context.'),
     questions: z
       .array(QuizQuestionSchema)
-      .min(3)
-      .max(3)
-      .describe('A list of 3 generated multiple-choice quiz questions.'),
+      .describe('A list of generated multiple-choice quiz questions.'),
   }),
 });
 export type GenerateQuizFromContextOutput = z.infer<typeof GenerateQuizFromContextOutputSchema>;
