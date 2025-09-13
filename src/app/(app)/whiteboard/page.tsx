@@ -159,46 +159,49 @@ export default function WhiteboardPage() {
     setIsMounted(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
-
+  
     contextRef.current = canvas.getContext('2d', { willReadFrequently: true });
-    
+  
     const resizeCanvas = () => {
-        const parent = canvas.parentElement;
-        if(parent) {
-            // Save current canvas content
-            const tempImageData = contextRef.current?.getImageData(0, 0, canvas.width, canvas.height);
-            
-            canvas.width = parent.clientWidth;
-            canvas.height = parent.clientHeight;
-            
-            // Restore content
-            if (tempImageData) {
-                contextRef.current?.putImageData(tempImageData, 0, 0);
-            }
-            redrawCanvas(); // Also redraw images
+      const parent = canvas.parentElement;
+      if (parent && contextRef.current) {
+        const tempImageData = (canvas.width > 0 && canvas.height > 0)
+          ? contextRef.current.getImageData(0, 0, canvas.width, canvas.height)
+          : null;
+  
+        canvas.width = parent.clientWidth;
+        canvas.height = parent.clientHeight;
+  
+        if (tempImageData) {
+          contextRef.current.putImageData(tempImageData, 0, 0);
         }
-    }
-    
+        
+        redrawCanvas();
+        
+        // Save the initial blank state only once, after the canvas has dimensions
+        if (history.length === 0 && canvas.width > 0 && canvas.height > 0) {
+          const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
+          setHistory([initialImageData]);
+          setHistoryIndex(0);
+        }
+      }
+    };
+  
     const resizeObserver = new ResizeObserver(resizeCanvas);
-
+  
     if (canvas.parentElement) {
       resizeObserver.observe(canvas.parentElement);
       resizeCanvas();
     }
-    
-    // Save the initial blank state
-    if (contextRef.current && history.length === 0) {
-        const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
-        setHistory([initialImageData]);
-        setHistoryIndex(0);
-    }
-
+  
     return () => {
       if (canvas.parentElement) {
         resizeObserver.unobserve(canvas.parentElement);
       }
     };
-  }, [isMounted, redrawCanvas, history.length]);
+    // The dependency array is carefully chosen to avoid re-running this complex setup unnecessarily.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMounted]);
   
   const startDrawing = ({ nativeEvent }: { nativeEvent: MouseEvent | TouchEvent }) => {
     const context = contextRef.current;
@@ -444,7 +447,7 @@ export default function WhiteboardPage() {
     } finally {
       if(!isAuto) setIsAnalyzing(false);
     }
-  }, []);
+  }, [toast]);
 
   const handleGetHelp = async () => {
     const handwritingImage = getCanvasImageData();
