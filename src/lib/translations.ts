@@ -62,7 +62,37 @@ export const translations = {
     'about.title': 'द्रोणाचार्य एआई के बारे में',
     'about.description': 'सुविधाओं और प्रौद्योगिकी के बारे में जानें।',
   },
-  // Add other languages here...
+  Punjabi: {
+    'dashboard.title': 'ਅਧਿਆਪਕ ਡੈਸ਼ਬੋਰਡ',
+    'dashboard.welcome': 'ਦ੍ਰੋਣਾਚਾਰੀਆ ਏਆਈ ਵਿੱਚ ਤੁਹਾਡਾ ਸੁਆਗਤ ਹੈ। ਇੱਥੇ ਤੁਹਾਡੇ ਟੂਲ ਹਨ।',
+    'dashboard.description': 'ਅਸਾਈਨਮੈਂਟ, ਵਿਦਿਆਰਥੀ ਅਤੇ ਗ੍ਰੇਡ ਪ੍ਰਬੰਧਿਤ ਕਰੋ।',
+    'studentPortal.title': 'ਵਿਦਿਆਰਥੀ ਪੋਰਟਲ',
+    'studentPortal.description': 'ਅਸਾਈਨਮੈਂਟ ਜਮ੍ਹਾਂ ਕਰੋ ਅਤੇ ਗ੍ਰੇਡ ਵੇਖੋ।',
+    'interactiveLessons.title': 'ਇੰਟਰਐਕਟਿਵ ਪਾਠ',
+    'interactiveLessons.description': 'ਵਿਦਿਆਰਥੀਆਂ ਨੂੰ ਸੰਰਚਿਤ, ਵਿਜ਼ੂਅਲ ਪਾਠਾਂ ਨਾਲ ਸ਼ਾਮਲ ਕਰੋ।',
+    'lessonCreator.title': 'ਪਾਠ ਸਿਰਜਣਹਾਰ',
+    'lessonCreator.description': 'ਏਆਈ-ਤਿਆਰ ਸਮੱਗਰੀ ਅਤੇ ਚਿੱਤਰਾਂ ਨਾਲ ਨਵੇਂ ਪਾਠ ਬਣਾਓ।',
+    'whiteboard.title': 'ਵਾਈਟਬੋਰਡ',
+    'whiteboard.description': 'ਪਾਠਾਂ ਲਈ ਇੰਟਰਐਕਟਿਵ ਵਾਈਟਬੋਰਡ।',
+    'codeCompiler.title': 'ਕੋਡ ਕੰਪਾਈਲਰ',
+    'codeCompiler.description': 'ਏਆਈ ਸਹਾਇਤਾ ਨਾਲ ਕੋਡ ਡੀਬੱਗ ਕਰੋ।',
+    'quizGenerator.title': 'ਕੁਇਜ਼ ਜੇਨਰੇਟਰ',
+    'quizGenerator.description': 'ਪਾਠ ਨੋਟਸ ਤੋਂ ਕੁਇਜ਼ ਬਣਾਓ।',
+    'storyGenerator.title': 'ਕਹਾਣੀ ਜੇਨਰੇਟਰ',
+    'storyGenerator.description': 'ਪਾਠਾਂ ਨੂੰ ਦਿਲਚਸਪ ਕਹਾਣੀਆਂ ਵਿੱਚ ਬਦਲੋ।',
+    'pptGenerator.title': 'ਪੀਪੀਟੀ ਜੇਨਰੇਟਰ',
+    'pptGenerator.description': 'ਪਾਠਾਂ ਤੋਂ ਪੇਸ਼ਕਾਰੀਆਂ ਬਣਾਓ।',
+    'engagementMonitor.title': 'ਰੁਝੇਵਿਆਂ ਦਾ ਮਾਨੀਟਰ',
+    'engagementMonitor.description': 'ਅਸਲ-ਸਮੇਂ ਵਿੱਚ ਵਿਦਿਆਰਥੀ ਦੀ ਰੁਝੇਵਿਆਂ ਨੂੰ ਟਰੈਕ ਕਰੋ।',
+    'quizResults.title': 'ਕੁਇਜ਼ ਨਤੀਜੇ',
+    'quizResults.description': 'ਕੁਇਜ਼ ਦੇ ਨਤੀਜੇ ਵੇਖੋ ਅਤੇ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰੋ।',
+    'assignmentGrader.title': 'ਅਸਾਈਨਮੈਂਟ ਗ੍ਰੇਡਰ',
+    'assignmentGrader.description': 'ਏਆਈ ਨਾਲ ਵਿਦਿਆਰਥੀ ਅਸਾਈਨਮੈਂਟ ਗ੍ਰੇਡ ਕਰੋ।',
+    'registerStudent.title': 'ਵਿਦਿਆਰਥੀ ਰਜਿਸਟਰ ਕਰੋ',
+    'registerStudent.description': 'ਵਿਦਿਆਰਥੀ ਖਾਤਿਆਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ।',
+    'about.title': 'ਦ੍ਰੋਣਾਚਾਰੀਆ ਏਆਈ ਬਾਰੇ',
+    'about.description': 'ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਅਤੇ ਤਕਨਾਲੋਜੀ ਬਾਰੇ ਜਾਣੋ।',
+  }
 };
 
 // This helps with TypeScript type safety

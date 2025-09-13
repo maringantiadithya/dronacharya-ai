@@ -1,21 +1,21 @@
 {
   "name": "Dronacharya AI",
   "short_name": "Dronacharya",
-  "description": "An AI-powered teaching assistant for rural education.",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#8b5cf6",
+  "description": "An AI-powered teaching assistant for modern education.",
   "icons": [
     {
-      "src": "/logo-192.png",
+      "src": "/icons/icon-192x192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/logo-512.png",
+      "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f5fa",
+  "theme_color": "#9466bb"
 }
