@@ -143,6 +143,9 @@ export default function WhiteboardPage() {
         }
         
         if (history.length === 0 && canvas.width > 0 && canvas.height > 0) {
+          // Fill with white background initially
+          contextRef.current.fillStyle = 'white';
+          contextRef.current.fillRect(0, 0, canvas.width, canvas.height);
           const initialImageData = contextRef.current.getImageData(0, 0, canvas.width, canvas.height);
           setHistory([initialImageData]);
           setHistoryIndex(0);
@@ -300,8 +303,10 @@ export default function WhiteboardPage() {
     const tempCtx = tempCanvas.getContext('2d');
 
     if (tempCtx) {
+        // Draw a white background first
         tempCtx.fillStyle = 'white';
         tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+        // Then draw the existing canvas content on top of it
         tempCtx.drawImage(canvas, 0, 0);
     }
     
@@ -572,7 +577,7 @@ export default function WhiteboardPage() {
           <CardContent className="flex-grow p-0 relative rounded-lg border">
             <canvas 
               ref={canvasRef} 
-              className="absolute w-full h-full touch-none bg-white"
+              className="absolute w-full h-full touch-none"
               onMouseDown={startDrawing}
               onMouseUp={stopDrawing}
               onMouseMove={draw}
