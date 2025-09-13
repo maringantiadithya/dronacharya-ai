@@ -22,7 +22,7 @@ function Sun() {
   return (
     <mesh>
       <sphereGeometry args={[2.5, 32, 32]} />
-      <meshStandardMaterial emissive="#ffff00" emissiveIntensity={2} map-encoding={THREE.LinearEncoding} />
+      <meshStandardMaterial emissive="#ffff00" emissiveIntensity={2} />
       <pointLight castShadow intensity={100} />
     </mesh>
   );
