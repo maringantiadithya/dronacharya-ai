@@ -512,7 +512,7 @@ export default function WhiteboardPage() {
 
     if (isSessionActive && hasCameraPermission) {
       captureAndAnalyzeEngagement();
-      engagementInterval = setInterval(captureAndAnalyzeEngagement, 5000);
+      engagementInterval = setInterval(captureAndAnalyzeEngagement, 30000); // Analyze every 30 seconds
     }
     
     return () => {
@@ -527,7 +527,7 @@ export default function WhiteboardPage() {
     let analysisInterval: NodeJS.Timeout | undefined = undefined;
 
     if (isSessionActive) {
-      analysisInterval = setInterval(() => handleAnalyze(true), 30000);
+      analysisInterval = setInterval(() => handleAnalyze(true), 120000); // Analyze every 2 minutes
     }
     
     return () => {
