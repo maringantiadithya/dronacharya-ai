@@ -51,6 +51,7 @@ function AppSidebar() {
     { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
     { href: '/story-generator', label: 'Story Generator', icon: BookText },
     { href: '/ppt-generator', label: 'PPT Generator', icon: Presentation },
+    { href: '/simulations', label: '3D Simulations', icon: Orbit },
     { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
     { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
     { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },

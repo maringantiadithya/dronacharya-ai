@@ -78,6 +78,12 @@ const features = [
     descriptionKey: 'pptGenerator.description',
   },
   {
+    href: '/simulations',
+    labelKey: 'simulations.title',
+    icon: Orbit,
+    descriptionKey: 'simulations.description',
+  },
+  {
     href: '/engagement-monitor',
     labelKey: 'engagementMonitor.title',
     icon: Users,
