@@ -83,7 +83,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
           const imageGenPrompt = `A colorful, simple textbook-style illustration for children aged ${input.ageGroup}. The scene: ${slide.imagePrompt}. Bright, clear colors and easy-to-understand style.`;
 
           const { media } = await ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
+            model: 'googleai/imagen-2.0-fast-generate-001',
             prompt: imageGenPrompt,
           });
 
