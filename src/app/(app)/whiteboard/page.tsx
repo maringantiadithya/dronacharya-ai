@@ -540,7 +540,9 @@ export default function WhiteboardPage() {
     };
 
     if (isSessionActive && hasCameraPermission) {
-      engagementInterval = setInterval(captureAndAnalyzeEngagement, 60000); // Analyze every minute
+      // Run once immediately, then set the interval
+      captureAndAnalyzeEngagement();
+      engagementInterval = setInterval(captureAndAnalyzeEngagement, 5000); // Analyze every 5 seconds
     }
     
     return () => {
