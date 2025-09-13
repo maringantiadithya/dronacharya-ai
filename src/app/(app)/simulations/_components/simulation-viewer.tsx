@@ -20,7 +20,10 @@ export function SimulationViewer({ modelUrl }: { modelUrl: string }) {
         <Suspense
           fallback={
             <Html center>
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              <div className="flex items-center">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <span className="ml-2">Loading model...</span>
+              </div>
             </Html>
           }
         >
