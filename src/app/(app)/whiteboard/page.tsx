@@ -235,13 +235,26 @@ export default function WhiteboardPage() {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !contextRef.current) return;
+    const canvas = canvasRef.current;
+    const context = contextRef.current;
+    if (!file || !canvas || !context) return;
+
+    if (canvas.width === 0 || canvas.height === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Canvas Not Ready',
+        description: 'Please wait a moment for the whiteboard to load before adding an image.',
+      });
+      e.target.value = ''; // Clear the input
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-            contextRef.current?.drawImage(img, 50, 50, img.width / 2, img.height / 2);
+            redrawCanvas(); // Ensure current drawing is on canvas
+            context.drawImage(img, 50, 50, img.width / 2, img.height / 2);
             saveToHistory();
         };
         img.src = event.target?.result as string;
