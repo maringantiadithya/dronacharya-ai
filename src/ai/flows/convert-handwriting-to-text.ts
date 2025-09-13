@@ -33,9 +33,17 @@ const prompt = ai.definePrompt({
   input: {schema: ConvertHandwritingToTextInputSchema},
   output: {schema: ConvertHandwritingToTextOutputSchema},
   model: 'googleai/gemini-1.5-flash-latest',
-  prompt: `You are an expert at reading handwriting and converting it to text.
-You will be provided with an image of handwriting. Your task is to accurately transcribe the handwriting into text.
-If there is no readable text, return an empty string for the text field.
+  prompt: `You are a highly advanced Optical Character Recognition (OCR) expert, specializing in transcribing handwritten text from images, particularly from whiteboards.
+
+Your task is to analyze the provided image and accurately convert all legible handwriting into plain text.
+
+**Instructions:**
+1.  **Prioritize Accuracy:** Transcribe the text as precisely as possible. Pay close attention to spelling, punctuation, and structure.
+2.  **Handle Imperfections:** Whiteboard images may have glare, shadows, partial erasing, or messy handwriting. Do your best to interpret the text despite these issues.
+3.  **Recognize Equations:** Be adept at identifying and correctly formatting mathematical equations, symbols, and scientific notation (e.g., x², H₂O).
+4.  **No Text Scenario:** If the image contains no discernible handwritten text, return an empty string for the 'text' field. Do not describe the image.
+
+Analyze the image and provide the transcribed text.
 
 Handwriting Image:
 {{media url=handwritingImage}}
