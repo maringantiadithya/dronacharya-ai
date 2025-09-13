@@ -1,11 +1,8 @@
 
-'use client';
-
 import { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { SolarSystem } from './_components/solar-system';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
+import { SimulationsClient } from './_components/simulations-client';
 
 export default function SimulationsPage() {
   return (
@@ -23,9 +20,7 @@ export default function SimulationsPage() {
                         <p className="ml-4 text-muted-foreground">Loading Simulation...</p>
                     </div>
                  }>
-                    <Canvas camera={{ position: [0, 20, 50], fov: 45 }} shadows>
-                        <SolarSystem />
-                    </Canvas>
+                    <SimulationsClient />
                  </Suspense>
             </CardContent>
         </Card>
