@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Card, CardContent } from '@/components/ui/card';
 import { Loader2 } from 'lucide-react';
@@ -18,6 +18,12 @@ const SimulationsClient = dynamic(() => import('./_components/simulations-client
 });
 
 export default function SimulationsPage() {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)]">
       <div className="p-4 sm:p-6 lg:p-8">
@@ -33,7 +39,7 @@ export default function SimulationsPage() {
                         <p className="ml-4 text-muted-foreground">Loading Simulation...</p>
                     </div>
                  }>
-                    <SimulationsClient />
+                    {isMounted && <SimulationsClient />}
                  </Suspense>
             </CardContent>
         </Card>
