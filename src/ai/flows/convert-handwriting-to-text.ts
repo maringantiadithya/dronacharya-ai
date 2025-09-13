@@ -34,6 +34,7 @@ const prompt = ai.definePrompt({
   output: {schema: ConvertHandwritingToTextOutputSchema},
   prompt: `You are an expert at reading handwriting and converting it to text.
 You will be provided with an image of handwriting. Your task is to accurately transcribe the handwriting into text.
+If there is no readable text, return an empty string for the text field.
 
 Handwriting Image:
 {{media url=handwritingImage}}
@@ -49,6 +50,7 @@ const convertHandwritingToTextFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-    return output!;
+    // If the model fails to return a structured output, return a default empty response.
+    return output || { text: '' };
   }
 );
