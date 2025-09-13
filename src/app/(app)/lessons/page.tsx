@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
 const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
+const OFFLINE_MODE_KEY = 'dronacharya-offline-mode';
 
 export default function LessonsPage() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -47,11 +48,16 @@ export default function LessonsPage() {
     const customLessons = JSON.parse(localStorage.getItem('customLessons') || '[]');
     // We show custom lessons first
     setLessons([...customLessons, ...allLessons]);
+    
+    // Get offline status from storage
+    const storedOfflineStatus = localStorage.getItem(OFFLINE_MODE_KEY) === 'true';
+    setIsOffline(storedOfflineStatus);
 
   }, []);
 
   const handleOfflineToggle = (checked: boolean) => {
     setIsOffline(checked);
+    localStorage.setItem(OFFLINE_MODE_KEY, String(checked));
     toast({
       title: checked ? 'Offline Mode Activated' : 'Online Mode Restored',
       description: checked

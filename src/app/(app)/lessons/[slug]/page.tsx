@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const LESSONS_STORAGE_KEY = 'dronacharya-lessons';
 const LANGUAGE_STORAGE_KEY = 'user-preferred-language';
+const OFFLINE_MODE_KEY = 'dronacharya-offline-mode';
 
 export default function LessonPage() {
   const params = useParams();
@@ -24,9 +25,14 @@ export default function LessonPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [translatedContent, setTranslatedContent] = useState<string | null>(null);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
+    // Check offline status from localStorage
+    const offlineStatus = localStorage.getItem(OFFLINE_MODE_KEY) === 'true';
+    setIsOffline(offlineStatus);
+
     // Load lessons from localStorage to ensure offline access
     const storedLessonsRaw = localStorage.getItem(LESSONS_STORAGE_KEY);
     const storedLessons: Lesson[] = storedLessonsRaw ? JSON.parse(storedLessonsRaw) : defaultLessons;
@@ -57,7 +63,7 @@ export default function LessonPage() {
   };
   
   const handleTranslate = async () => {
-    if (!lesson) return;
+    if (!lesson || isOffline) return;
     
     const originalContent = lesson.slides[currentSlide].content;
     
@@ -111,7 +117,7 @@ export default function LessonPage() {
           <p className="text-muted-foreground">{lesson.subject}</p>
         </div>
          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleTranslate} disabled={isTranslating}>
+            <Button variant="outline" onClick={handleTranslate} disabled={isTranslating || isOffline} title={isOffline ? 'Translation is unavailable in offline mode' : ''}>
               {isTranslating ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
