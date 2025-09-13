@@ -80,10 +80,10 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     const slidesWithImages = await Promise.all(
       slides.map(async slide => {
         try {
-          const imageGenPrompt = `A colorful, simple textbook-style illustration for children aged ${input.ageGroup}. The scene: ${slide.imagePrompt}. Bright, clear colors and easy-to-understand style.`;
+          const imageGenPrompt = `Educational illustration for children aged ${input.ageGroup}: ${slide.imagePrompt}. Simple, colorful, child-friendly cartoon style.`;
 
           const { media } = await ai.generate({
-            model: 'googleai/imagen-2.0-fast-generate-001',
+            model: 'googleai/imagen-4.0-fast-generate-001',
             prompt: imageGenPrompt,
           });
 
