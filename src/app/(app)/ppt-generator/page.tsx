@@ -1,3 +1,6 @@
+
+'use client';
+
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Presentation, Sparkles, FileText, X, Trash2, Loader2 } from 'lucide-react';
 
