@@ -86,7 +86,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
     const finalSlides = await Promise.all(
         generatedSlides.map(async (slide) => {
           try {
-            const imageGenPrompt = `A beautiful, cinematic, and visually appealing image for a presentation slide suitable for ${input.ageGroup} year olds. The scene is: ${slide.imagePrompt}. The image should be high-quality and directly related to the slide's content.`;
+            const imageGenPrompt = `Educational illustration for children aged ${input.ageGroup}: ${slide.imagePrompt}. Simple, colorful, child-friendly cartoon style.`;
             
             const { media } = await ai.generate({
               model: 'googleai/imagen-2.0-fast-generate-001',

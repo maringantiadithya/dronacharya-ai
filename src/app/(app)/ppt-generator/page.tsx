@@ -212,8 +212,7 @@ export default function PptGeneratorPage() {
                                             src={slide.imageDataUri} 
                                             alt={slide.title} 
                                             fill
-                                            style={{objectFit: "contain"}}
-                                            className="p-2"
+                                            className="object-contain p-2"
                                             data-ai-hint={slide.imagePrompt}
                                         />
                                     ) : (
@@ -366,8 +365,7 @@ function PresentationView({ slides, onExit }: { slides: Slide[], onExit: () => v
                                     src={slide.imageDataUri} 
                                     alt={slide.title} 
                                     fill
-                                    style={{objectFit: "contain"}}
-                                    className="p-2"
+                                    className="object-contain p-2"
                                 />
                             ) : (
                                 <div className="flex items-center justify-center h-full text-muted-foreground">
