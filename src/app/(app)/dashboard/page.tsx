@@ -16,7 +16,6 @@ import {
   Library,
   PlusSquare,
   Info,
-  Orbit,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
@@ -76,12 +75,6 @@ const features = [
     labelKey: 'pptGenerator.title',
     icon: Presentation,
     descriptionKey: 'pptGenerator.description',
-  },
-  {
-    href: '/simulations',
-    labelKey: 'simulations.title',
-    icon: Orbit,
-    descriptionKey: 'simulations.description',
   },
   {
     href: '/engagement-monitor',
