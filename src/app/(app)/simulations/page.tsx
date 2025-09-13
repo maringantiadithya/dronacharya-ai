@@ -2,8 +2,7 @@
 'use client';
 
 import { Suspense, useState, useEffect } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, useGLTF, Stage, Html } from '@react-three/drei';
+import dynamic from 'next/dynamic';
 import {
   Card,
   CardContent,
@@ -37,33 +36,16 @@ type Simulation = {
   modelUrl: string;
 };
 
-// Placeholder component for the 3D model, loaded via URL
-function Model({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-  return <primitive object={scene} />;
-}
-
-// 3D Viewer component
-function SimulationViewer({ modelUrl }: { modelUrl: string }) {
-  return (
-    <div className="w-full h-full bg-muted rounded-lg">
-      <Canvas shadows camera={{ position: [0, 2, 10], fov: 50 }}>
-        <Suspense
-          fallback={
-            <Html center>
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </Html>
-          }
-        >
-          <Stage environment="city" intensity={0.6}>
-            <Model url={modelUrl} />
-          </Stage>
-        </Suspense>
-        <OrbitControls makeDefault />
-      </Canvas>
+// Dynamically import the SimulationViewer component with SSR turned off
+const SimulationViewer = dynamic(() => import('./_components/simulation-viewer').then(mod => mod.SimulationViewer), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full bg-muted rounded-lg flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" />
     </div>
-  );
-}
+  ),
+});
+
 
 // Main page component
 export default function SimulationsPage() {
