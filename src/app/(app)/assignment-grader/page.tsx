@@ -159,6 +159,10 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
     }
     
     const handlePostToStudent = () => {
+        // First, update the main submission list state
+        onUpdate(currentSubmission);
+
+        // Then, update the student-specific graded assignments list
         const gradedKey = `gradedAssignments_${currentSubmission.studentId}`;
         const existingGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]');
         

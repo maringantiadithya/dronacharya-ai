@@ -147,6 +147,9 @@ export default function StudentDashboardPage() {
             title: 'Assignment Submitted!',
             description: 'Your assignment has been graded by the AI and sent for teacher review.',
         });
+        
+        // Immediately refresh the graded assignments list for the student
+        fetchGradedAssignments();
         form.reset();
 
     } catch (error) {
