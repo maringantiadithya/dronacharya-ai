@@ -28,7 +28,7 @@ export default function LessonPage() {
 
   useEffect(() => {
     // Load lessons from localStorage to ensure offline access
-    const storedLessonsRaw = localStorage.getItem(LESSSONS_STORAGE_KEY);
+    const storedLessonsRaw = localStorage.getItem(LESSONS_STORAGE_KEY);
     const storedLessons: Lesson[] = storedLessonsRaw ? JSON.parse(storedLessonsRaw) : defaultLessons;
 
     const customLessons: Lesson[] = JSON.parse(localStorage.getItem('customLessons') || '[]');
