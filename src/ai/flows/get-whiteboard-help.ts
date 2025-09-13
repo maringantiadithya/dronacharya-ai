@@ -44,13 +44,13 @@ const prompt = ai.definePrompt({
   model: 'googleai/gemini-2.0-flash',
   prompt: `You are an expert teaching assistant.
 A teacher is stuck explaining a topic or a problem on the whiteboard and needs your help.
-You will receive the text content from the whiteboard. Your task is to provide a detailed, step-by-step explanation of the topic or problem.
-Break down the explanation into a series of clear, digestible steps. Each step should have a title and a description, like flashcards.
+You will receive the text content from the whiteboard. Your task is to generate a series of flashcards that provide a detailed, step-by-step explanation of the topic or problem.
+Ensure each flashcard has a clear title and a concise, step-by-step description.
 
 Whiteboard Content:
 "{{{whiteboardContent}}}"
 
-Provide your detailed, step-by-step explanation.`,
+Provide your detailed, step-by-step explanation as a series of flashcards.`,
 });
 
 const getWhiteboardHelpFlow = ai.defineFlow(

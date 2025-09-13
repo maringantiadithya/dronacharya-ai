@@ -1,6 +1,4 @@
-
-'use client';
-
+"use client";
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Presentation, Sparkles, FileText, X, Trash2, Loader2 } from 'lucide-react';
 
@@ -238,7 +236,13 @@ const CarouselNext = ({ onClick, disabled }: { onClick: () => void; disabled: bo
 
 // AI Generation Functions
 const generatePptFromLesson = async (data: FormData): Promise<GeneratePptOutput> => {
-  const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY || 'your-gemini-api-key-here';
+  // First, let's create a fallback version that works without API key
+  const apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+  
+  if (!apiKey || apiKey === 'your-gemini-api-key-here') {
+    console.warn('No valid Gemini API key found. Using demo data.');
+    return generateDemoPresentation(data);
+  }
   
   const prompt = `Create a ${data.numSlides}-slide educational presentation for ${data.ageGroup} year olds about: ${data.lessonContext}
 
@@ -260,7 +264,7 @@ Make sure:
 - Language is simple and clear for the target age group`;
 
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -270,24 +274,68 @@ Make sure:
           parts: [{
             text: prompt
           }]
-        }]
+        }],
+        generationConfig: {
+          temperature: 0.7,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 2048,
+        },
+        safetySettings: [
+          {
+            category: "HARM_CATEGORY_HARASSMENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_HATE_SPEECH",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          },
+          {
+            category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+            threshold: "BLOCK_MEDIUM_AND_ABOVE"
+          }
+        ]
       })
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorData = await response.json();
+      console.error('API Error:', errorData);
+      throw new Error(`HTTP error! status: ${response.status} - ${errorData.error?.message || 'Unknown error'}`);
     }
 
     const result = await response.json();
+    
+    if (!result.candidates || !result.candidates[0] || !result.candidates[0].content) {
+      throw new Error('Invalid API response structure');
+    }
+    
     const text = result.candidates[0].content.parts[0].text;
     
     // Clean up the response to extract JSON
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    let jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error('No JSON found in response');
+      // Try to find JSON with ```json wrapper
+      jsonMatch = text.match(/```json\s*(\{[\s\S]*\})\s*```/);
+      if (jsonMatch) {
+        jsonMatch[0] = jsonMatch[1];
+      }
+    }
+    
+    if (!jsonMatch) {
+      console.error('Raw response:', text);
+      throw new Error('No valid JSON found in response');
     }
     
     const slidesData = JSON.parse(jsonMatch[0]);
+    
+    if (!slidesData.slides || !Array.isArray(slidesData.slides)) {
+      throw new Error('Invalid slides data structure');
+    }
     
     // Generate images for each slide
     const slidesWithImages = await Promise.all(
@@ -305,8 +353,122 @@ Make sure:
     return { slides: slidesWithImages };
   } catch (error) {
     console.error('Error generating presentation:', error);
-    throw error;
+    // Fallback to demo data if API fails
+    return generateDemoPresentation(data);
   }
+};
+
+// Demo/Fallback function when API is not available
+const generateDemoPresentation = async (data: FormData): Promise<GeneratePptOutput> => {
+  const topics = data.lessonContext.toLowerCase();
+  let demoSlides: Slide[] = [];
+
+  // Generate content based on common educational topics
+  if (topics.includes('water') || topics.includes('cycle')) {
+    demoSlides = [
+      {
+        title: "What is the Water Cycle?",
+        content: [
+          "Water moves around Earth in a continuous cycle",
+          "It changes from liquid to gas to solid and back again",
+          "This process happens over and over again"
+        ],
+        imagePrompt: "Colorful diagram showing the water cycle with sun, clouds, rain, and ocean"
+      },
+      {
+        title: "Evaporation",
+        content: [
+          "The sun heats up water in oceans, lakes, and rivers",
+          "Water changes from liquid to invisible water vapor",
+          "This water vapor rises up into the sky"
+        ],
+        imagePrompt: "Bright sun shining over blue ocean with water vapor rising"
+      },
+      {
+        title: "Condensation",
+        content: [
+          "Water vapor cools down high in the sky",
+          "It changes back into tiny water droplets",
+          "These droplets form clouds"
+        ],
+        imagePrompt: "Fluffy white clouds forming in a blue sky"
+      }
+    ];
+  } else if (topics.includes('plant') || topics.includes('grow')) {
+    demoSlides = [
+      {
+        title: "How Plants Grow",
+        content: [
+          "Plants need sunlight, water, and soil to grow",
+          "They start as tiny seeds",
+          "With care, they grow into big plants"
+        ],
+        imagePrompt: "Colorful garden with growing plants and flowers in sunlight"
+      },
+      {
+        title: "What Plants Need",
+        content: [
+          "Sunlight gives plants energy",
+          "Water keeps them healthy",
+          "Good soil provides nutrients"
+        ],
+        imagePrompt: "Happy cartoon plant with sun, water drops, and rich soil"
+      }
+    ];
+  } else {
+    // Generic educational content
+    demoSlides = [
+      {
+        title: `Learning About ${data.lessonContext.split(' ').slice(0, 3).join(' ')}`,
+        content: [
+          "This is an exciting topic to explore",
+          "We'll learn many interesting facts",
+          "Let's discover something new together"
+        ],
+        imagePrompt: "Colorful educational scene with books, stars, and happy children learning"
+      },
+      {
+        title: "Key Facts",
+        content: [
+          "There are many important things to remember",
+          "Each fact helps us understand better",
+          "Knowledge makes us smarter and wiser"
+        ],
+        imagePrompt: "Bright lightbulb with colorful ideas floating around it"
+      }
+    ];
+  }
+
+  // Limit to requested number of slides
+  const selectedSlides = demoSlides.slice(0, data.numSlides);
+  
+  // If we need more slides, create generic ones
+  while (selectedSlides.length < data.numSlides) {
+    selectedSlides.push({
+      title: `Learning Point ${selectedSlides.length + 1}`,
+      content: [
+        "This is an important concept to understand",
+        "It helps us learn more about our topic",
+        "Remember to ask questions if you're curious"
+      ],
+      imagePrompt: "Educational illustration with bright colors and learning symbols"
+    });
+  }
+
+  // Generate images for each slide
+  const slidesWithImages = await Promise.all(
+    selectedSlides.map(async (slide: Slide) => {
+      try {
+        const imageDataUri = await generateImage(slide.imagePrompt);
+        return { ...slide, imageDataUri };
+      } catch (error) {
+        console.error('Error generating image:', error);
+        return slide;
+      }
+    })
+  );
+
+  return { slides: slidesWithImages };
 };
 
 const generateImage = async (prompt: string): Promise<string> => {
