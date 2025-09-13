@@ -340,7 +340,7 @@ export default function WhiteboardPage() {
         return;
       }
 
-      const { quiz } = await generateQuizFromContext({ lessonContent });
+      const { quiz } = await generateQuizFromContext({ lessonContext: lessonContent });
       
       localStorage.setItem('generatedQuiz', JSON.stringify(quiz));
       localStorage.setItem('lessonContent', lessonContent);
