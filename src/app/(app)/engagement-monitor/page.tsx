@@ -8,6 +8,7 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
+  CardFooter,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlayCircle, MonitorStop, Loader2, Users, Activity, Eye, BarChart } from 'lucide-react';
