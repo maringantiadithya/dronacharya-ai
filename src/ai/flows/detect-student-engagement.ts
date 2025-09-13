@@ -44,7 +44,7 @@ const prompt = ai.definePrompt({
   name: 'detectStudentEngagementPrompt',
   input: {schema: DetectStudentEngagementInputSchema},
   output: {schema: DetectStudentEngagementOutputSchema},
-  model: 'googleai/gemini-2.0-flash',
+  model: 'googleai/gemini-1.5-flash-latest',
   prompt: `You are an expert educational psychologist specializing in analyzing student engagement from visual cues in a classroom setting. Your task is to provide a highly accurate and detailed assessment of a student's engagement level from a single image.
 
 Analyze the provided image for specific, observable behaviors.
