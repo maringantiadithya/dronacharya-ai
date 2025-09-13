@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Sphere, Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { Button } from '@/components/ui/button';
 
 // Component for a single atom
 function Atom({ position, color, label }: { position: [number, number, number], color: string, label: string }) {
@@ -105,4 +106,3 @@ export function WaterMoleculeSimulation() {
         </div>
     );
 }
-
