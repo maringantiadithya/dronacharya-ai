@@ -159,18 +159,24 @@ function ReviewContent({ submission, onUpdate }: { submission: Submission, onUpd
     }
     
     const handlePostToStudent = () => {
-        // First, update the main submission list state
-        onUpdate(currentSubmission);
-
+        // First, save any pending edits
+        handleSaveChanges();
+        
         // Then, update the student-specific graded assignments list
         const gradedKey = `gradedAssignments_${currentSubmission.studentId}`;
-        const existingGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]');
+        const existingGraded = JSON.parse(localStorage.getItem(gradedKey) || '[]') as Submission[];
         
-        // Use submittedAt as a unique identifier for the assignment
-        const updatedGraded = existingGraded.filter((item: Submission) => item.submittedAt !== currentSubmission.submittedAt);
-        updatedGraded.push(currentSubmission);
+        const assignmentIndex = existingGraded.findIndex(item => item.submittedAt === currentSubmission.submittedAt);
 
-        localStorage.setItem(gradedKey, JSON.stringify(updatedGraded));
+        if (assignmentIndex > -1) {
+            // If the assignment exists, update it
+            existingGraded[assignmentIndex] = currentSubmission;
+        } else {
+            // If it doesn't exist for some reason, add it
+            existingGraded.push(currentSubmission);
+        }
+
+        localStorage.setItem(gradedKey, JSON.stringify(existingGraded));
 
         toast({
             title: 'Feedback Posted!',
@@ -283,3 +289,5 @@ function AvatarIcon({ studentName }: {studentName: string}) {
         </div>
     )
 }
+
+    
