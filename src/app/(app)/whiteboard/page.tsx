@@ -573,8 +573,8 @@ export default function WhiteboardPage() {
                              <ul className="space-y-3">
                                 {analysisResult.mistakes.map((m, i) => (
                                     <li key={i} className="text-sm border-l-2 border-destructive pl-3">
-                                        <p><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></p>
-                                        <p className="mt-1"><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></p>
+                                        <span><Badge variant="destructive">Mistake</Badge> <span className="italic">"{m.error}"</span></span>
+                                        <p className="mt-1"><span><Badge variant="secondary">Correction</Badge> <span className="italic">"{m.correction}"</span></span></p>
                                         <p className="mt-2 text-muted-foreground">{m.explanation}</p>
                                     </li>
                                 ))}
