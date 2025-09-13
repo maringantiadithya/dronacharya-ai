@@ -1,11 +1,16 @@
-// A basic service worker for PWA functionality
+// A basic service worker for caching static assets for offline use.
 
 const CACHE_NAME = 'dronacharya-ai-cache-v1';
 const urlsToCache = [
   '/',
   '/dashboard',
   '/lessons',
-  '/offline.html' // A fallback page for when offline
+  // Add other important URLs that should be available offline
+  '/manifest.json',
+  '/favicon.ico', // Make sure you have a favicon
+  // Add paths to your main JS/CSS bundles if you know them.
+  // Next.js handles this with its own service worker in production builds,
+  // but a simple one like this is good for demonstration.
 ];
 
 self.addEventListener('install', event => {
@@ -28,14 +33,29 @@ self.addEventListener('fetch', event => {
           return response;
         }
 
-        return fetch(event.request).catch(() => {
-            // If the request fails, and it's for navigation, show the offline page.
-            if (event.request.mode === 'navigate') {
-                return caches.match('/offline.html');
+        // Clone the request because it's a stream and can only be consumed once.
+        const fetchRequest = event.request.clone();
+
+        return fetch(fetchRequest).then(
+          response => {
+            // Check if we received a valid response
+            if(!response || response.status !== 200 || response.type !== 'basic') {
+              return response;
             }
-        });
+
+            // Clone the response because it's also a stream.
+            const responseToCache = response.clone();
+
+            caches.open(CACHE_NAME)
+              .then(cache => {
+                cache.put(event.request, responseToCache);
+              });
+
+            return response;
+          }
+        );
       })
-  );
+    );
 });
 
 self.addEventListener('activate', event => {
