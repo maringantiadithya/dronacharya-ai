@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,17 +18,29 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { User, School } from 'lucide-react';
 import { Logo } from '@/components/logo';
 
+type Teacher = { id: string; name: string; email: string };
+
 export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState('student');
   const [teacherEmail, setTeacherEmail] = useState('');
   const [teacherName, setTeacherName] = useState('');
+  const [teachers, setTeachers] = useState<Teacher[]>([]);
 
+  useEffect(() => {
+    // localStorage is a browser API, so we should only access it in a useEffect hook.
+    try {
+      const storedTeachers = JSON.parse(localStorage.getItem('teachers') || '[]');
+      setTeachers(storedTeachers);
+    } catch (error) {
+      console.error("Failed to parse teachers from localStorage", error);
+      setTeachers([]);
+    }
+  }, []);
 
   const handleLogin = () => {
     if (role === 'teacher') {
-      const teachers = JSON.parse(localStorage.getItem('teachers') || '[]');
-      const teacherExists = teachers.some((t: any) => t.email === teacherEmail);
+      const teacherExists = teachers.some((t) => t.email === teacherEmail);
       
       if (!teacherExists && teacherEmail && teacherName) {
         const newTeacher = {
@@ -36,8 +48,9 @@ export default function LoginPage() {
           name: teacherName,
           email: teacherEmail,
         };
-        teachers.push(newTeacher);
-        localStorage.setItem('teachers', JSON.stringify(teachers));
+        const updatedTeachers = [...teachers, newTeacher];
+        setTeachers(updatedTeachers);
+        localStorage.setItem('teachers', JSON.stringify(updatedTeachers));
       }
       router.push('/dashboard');
     } else {
