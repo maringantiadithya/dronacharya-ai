@@ -18,6 +18,8 @@ import {
   Library,
   PlusSquare,
   Info,
+  Building,
+  Shield,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -35,27 +37,30 @@ import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 
 function AppSidebar() {
   const pathname = usePathname();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUserRole(localStorage.getItem('userRole'));
+  }, []);
+
 
   const menuItems = [
-    { href: '/dashboard', label: 'Teacher Dashboard', icon: LayoutGrid },
-    { href: '/student/dashboard', label: 'Student Portal', icon: GraduationCap },
-    { href: '/lessons', label: 'Interactive Lessons', icon: Library },
-    { href: '/lesson-creator', label: 'Lesson Creator', icon: PlusSquare },
-    { href: '/whiteboard', label: 'Whiteboard', icon: ClipboardPen },
-    { href: '/debugger', label: 'Code Compiler', icon: Code },
-    { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
-    { href: '/story-generator', label: 'Story Generator', icon: BookText },
-    { href: '/ppt-generator', label: 'PPT Generator', icon: Presentation },
-    { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
-    { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
-    { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },
-    { href: '/students', label: 'Register Student', icon: UserPlus },
-    { href: '/about', label: 'About', icon: Info },
+    { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid, roles: ['regulator', 'school-admin', 'teacher'] },
+    { href: '/schools', label: 'Schools', icon: Building, roles: ['regulator'] },
+    { href: '/compliance', label: 'Compliance', icon: Shield, roles: ['regulator', 'school-admin'] },
+    { href: '/assessment', label: 'Self Assessment', icon: FileCheck, roles: ['school-admin'] },
+    { href: '/teachers', label: 'Teachers', icon: Users, roles: ['school-admin'] },
+    { href: '/students', label: 'Students', icon: GraduationCap, roles: ['school-admin', 'teacher'] },
+    { href: '/about', label: 'About', icon: Info, roles: ['regulator', 'school-admin', 'teacher'] },
   ];
+  
+  const visibleMenuItems = menuItems.filter(item => userRole && item.roles.includes(userRole));
+
 
   return (
     <Sidebar>
@@ -64,15 +69,15 @@ function AppSidebar() {
           <Logo className="size-8 text-sidebar-primary" />
           <div className='flex flex-col'>
             <span className="text-lg font-semibold font-headline text-sidebar-foreground leading-tight">
-              Dronacharya AI
+              SQAAF Platform
             </span>
-            <span className="text-xs text-sidebar-primary font-medium">AI TEACHER</span>
+             {userRole && <span className="text-xs text-sidebar-primary font-medium uppercase">{userRole}</span>}
           </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {menuItems.map((item) => (
+          {visibleMenuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 href={item.href}
@@ -91,10 +96,10 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="p-2 space-y-2">
-           <Link href="/login" className="p-2 rounded-lg hover:bg-sidebar-accent block">
+           <Link href="/login" className="p-2 rounded-lg hover:bg-sidebar-accent block" onClick={() => localStorage.removeItem('userRole')}>
               <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                     <AvatarFallback>N</AvatarFallback>
+                     <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-sidebar-foreground">
                      <div className='flex items-center gap-2'>
