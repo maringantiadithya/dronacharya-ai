@@ -11,13 +11,12 @@ import {
   Lightbulb,
   CheckSquare,
   FileCheck,
-  UserPlus,
-  LogOut,
   GraduationCap,
   Presentation,
   Library,
   PlusSquare,
   Info,
+  LogOut,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -32,8 +31,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
-import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import Link from 'next/link';
 
 const menuItems = [
@@ -57,9 +55,9 @@ function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader>
-        <div className="flex items-center gap-2 p-2">
-          <Logo className="size-8 text-sidebar-primary" />
-          <span className="text-lg font-semibold font-headline text-sidebar-foreground">
+        <div className="flex items-center gap-2.5 p-2">
+          <Logo className="size-9 text-sidebar-primary" />
+          <span className="text-xl font-semibold font-headline text-sidebar-foreground">
             Dronacharya AI
           </span>
         </div>
@@ -85,18 +83,16 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="p-2 space-y-2">
-           <div className="p-2 rounded-lg hover:bg-sidebar-accent">
+           <div className="p-2 rounded-lg hover:bg-sidebar-border/50">
               <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
-                     <AvatarFallback>U</AvatarFallback>
+                     <AvatarFallback className="bg-primary/20 text-primary font-semibold">T</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-sidebar-foreground">
                      <span className="text-sm font-medium">Teacher</span>
-                     <div className='flex items-center gap-2 text-xs text-sidebar-foreground/70'>
-                        <LogOut className='size-3' />
-                        <span>Logout</span>
-                     </div>
+                     <span className="text-xs text-sidebar-foreground/70">Logout</span>
                   </div>
+                  <LogOut className='ml-auto size-4 text-sidebar-foreground/70' />
               </div>
            </div>
         </div>

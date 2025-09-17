@@ -10,16 +10,13 @@ import {
   Lightbulb,
   CheckSquare,
   FileCheck,
-  UserPlus,
-  LogOut,
   GraduationCap,
   Presentation,
   Library,
   PlusSquare,
   Info,
-  Building,
-  Shield,
   Bot,
+  ArrowRight
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,7 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 const LANGUAGE_STORAGE_KEY = 'user-preferred-language';
@@ -70,7 +66,6 @@ export default function DashboardPage() {
   
   const handleLanguageChange = (lang: string) => {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-    // Dispatch a custom event to notify other components of the language change
     window.dispatchEvent(new Event('languageChange'));
     setCurrentLanguage(lang);
   };
@@ -79,10 +74,10 @@ export default function DashboardPage() {
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold font-headline tracking-tight">{t('dashboard.title')}</h1>
-          <p className="text-muted-foreground">{t('dashboard.welcome')}</p>
+          <h1 className="text-4xl font-bold font-headline tracking-tight">{t('dashboard.title')}</h1>
+          <p className="text-muted-foreground mt-2">{t('dashboard.welcome')}</p>
         </div>
-        <div className="w-[180px]">
+        <div className="w-full sm:w-[200px]">
           <Select value={currentLanguage} onValueChange={handleLanguageChange}>
             <SelectTrigger>
               <SelectValue placeholder="Language" />
@@ -98,28 +93,29 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (
-          <Card key={feature.href} className="flex flex-col transform-gpu transition-all duration-200 ease-in-out hover:-translate-y-1 hover:shadow-xl">
-            <CardHeader>
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-primary/10 rounded-lg">
-                  <feature.icon className="h-6 w-6 text-primary" />
-                </div>
-                <CardTitle className="text-lg font-headline">{t(feature.titleKey as any)}</CardTitle>
+          <Card key={feature.href} className="group flex flex-col transform-gpu transition-all duration-300 ease-in-out hover:shadow-2xl hover:-translate-y-2 border-transparent hover:border-primary/20 bg-card/50 hover:bg-card">
+            <CardHeader className="flex-row items-center gap-4 pb-4">
+              <div className="p-3 bg-primary/10 rounded-lg">
+                <feature.icon className="h-6 w-6 text-primary" />
               </div>
+              <CardTitle className="text-lg font-headline">{t(feature.titleKey as any)}</CardTitle>
             </CardHeader>
             <CardContent className="flex-grow">
               <CardDescription>{t(feature.descriptionKey as any)}</CardDescription>
             </CardContent>
-            <CardContent>
-              <Button asChild className="w-full">
-                <Link href={feature.href}>{feature.comingSoon ? 'Coming Soon' : 'Launch'}</Link>
-              </Button>
-            </CardContent>
+            <CardFooter>
+                <Button asChild variant="ghost" className="w-full justify-start text-primary group-hover:bg-primary/10">
+                  <Link href={feature.href}>
+                    {feature.comingSoon ? 'Coming Soon' : 'Launch Tool'}
+                    <ArrowRight className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </Link>
+                </Button>
+            </CardFooter>
           </Card>
         ))}
       </div>
-       <div className="text-center text-muted-foreground text-sm pt-8">
-            <p>Powered by <Bot className="inline-block size-4" /> Genkit and Google AI</p>
+       <div className="text-center text-muted-foreground text-sm pt-8 mt-4">
+            <p className="flex items-center justify-center gap-2">Powered by <Bot className="inline-block size-4" /> Genkit and Google AI</p>
        </div>
     </div>
   );
