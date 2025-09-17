@@ -30,6 +30,8 @@ export const translations = {
     'registerStudent.description': 'Manage student accounts.',
     'about.title': 'About Dronacharya AI',
     'about.description': 'Learn about the features and technology.',
+    'everydayEnglish.title': 'Everyday English',
+    'everydayEnglish.description': 'Daily AI-powered pronunciation and vocabulary practice.',
   },
   Hindi: {
     'dashboard.title': 'शिक्षक डैशबोर्ड',
@@ -61,6 +63,8 @@ export const translations = {
     'registerStudent.description': 'छात्र खातों का प्रबंधन करें।',
     'about.title': 'द्रोणाचार्य एआई के बारे में',
     'about.description': 'सुविधाओं और प्रौद्योगिकी के बारे में जानें।',
+    'everydayEnglish.title': 'रोज़मर्रा की अंग्रेज़ी',
+    'everydayEnglish.description': 'दैनिक एआई-संचालित उच्चारण और शब्दावली अभ्यास।',
   },
   Punjabi: {
     'dashboard.title': 'ਅਧਿਆਪਕ ਡੈਸ਼ਬੋਰਡ',
@@ -92,6 +96,8 @@ export const translations = {
     'registerStudent.description': 'ਵਿਦਿਆਰਥੀ ਖਾਤਿਆਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ।',
     'about.title': 'ਦ੍ਰੋਣਾਚਾਰੀਆ ਏਆਈ ਬਾਰੇ',
     'about.description': 'ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਅਤੇ ਤਕਨਾਲੋਜੀ ਬਾਰੇ ਜਾਣੋ।',
+    'everydayEnglish.title': 'ਰੋਜ਼ਾਨਾ ਅੰਗਰੇਜ਼ੀ',
+    'everydayEnglish.description': 'ਰੋਜ਼ਾਨਾ ਏਆਈ-ਸੰਚਾਲਿਤ ਉਚਾਰਨ ਅਤੇ ਸ਼ਬਦਾਵਲੀ ਅਭਿਆਸ।',
   }
 };
 

@@ -14,3 +14,4 @@ import '@/ai/flows/translate-text.ts';
 import '@/ai/flows/recommend-fixes.ts';
 import '@/ai/flows/detect-emotion-from-image.ts';
 import '@/ai/flows/generate-quiz-from-context.ts';
+import '@/ai/flows/generate-daily-english-task.ts';

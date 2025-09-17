@@ -17,6 +17,7 @@ import {
   PlusSquare,
   Info,
   LogOut,
+  Mic,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -36,6 +37,7 @@ import Link from 'next/link';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+  { href: '/everyday-english', label: 'Everyday English', icon: Mic },
   { href: '/lessons', label: 'Interactive Lessons', icon: Library },
   { href: '/lesson-creator', label: 'Lesson Creator', icon: PlusSquare },
   { href: '/whiteboard', label: 'AI Whiteboard', icon: ClipboardPen },
