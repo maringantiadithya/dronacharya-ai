@@ -18,8 +18,6 @@ import {
   Library,
   PlusSquare,
   Info,
-  Building,
-  Shield,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -37,47 +35,38 @@ import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 
+const menuItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+  { href: '/lessons', label: 'Interactive Lessons', icon: Library },
+  { href: '/lesson-creator', label: 'Lesson Creator', icon: PlusSquare },
+  { href: '/whiteboard', label: 'AI Whiteboard', icon: ClipboardPen },
+  { href: '/debugger', label: 'Code Debugger', icon: Code },
+  { href: '/quiz', label: 'Quiz Generator', icon: Lightbulb },
+  { href: '/story-generator', label: 'Story Generator', icon: BookText },
+  { href: '/ppt-generator', label: 'PPT Generator', icon: Presentation },
+  { href: '/engagement-monitor', label: 'Engagement Monitor', icon: Users },
+  { href: '/quiz-results', label: 'Quiz Results', icon: CheckSquare },
+  { href: '/assignment-grader', label: 'Assignment Grader', icon: FileCheck },
+  { href: '/students', label: 'Student Portal', icon: GraduationCap },
+  { href: '/about', label: 'About', icon: Info },
+];
 
 function AppSidebar() {
   const pathname = usePathname();
-  const [userRole, setUserRole] = useState<string | null>(null);
-
-  useEffect(() => {
-    setUserRole(localStorage.getItem('userRole'));
-  }, []);
-
-
-  const menuItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid, roles: ['regulator', 'school-admin', 'teacher'] },
-    { href: '/schools', label: 'Schools', icon: Building, roles: ['regulator'] },
-    { href: '/compliance', label: 'Compliance', icon: Shield, roles: ['regulator', 'school-admin'] },
-    { href: '/assessment', label: 'Self Assessment', icon: FileCheck, roles: ['school-admin'] },
-    { href: '/teachers', label: 'Teachers', icon: Users, roles: ['school-admin'] },
-    { href: '/students', label: 'Students', icon: GraduationCap, roles: ['school-admin', 'teacher'] },
-    { href: '/about', label: 'About', icon: Info, roles: ['regulator', 'school-admin', 'teacher'] },
-  ];
-  
-  const visibleMenuItems = menuItems.filter(item => userRole && item.roles.includes(userRole));
-
-
   return (
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2 p-2">
           <Logo className="size-8 text-sidebar-primary" />
-          <div className='flex flex-col'>
-            <span className="text-lg font-semibold font-headline text-sidebar-foreground leading-tight">
-              SQAAF Platform
-            </span>
-             {userRole && <span className="text-xs text-sidebar-primary font-medium uppercase">{userRole}</span>}
-          </div>
+          <span className="text-lg font-semibold font-headline text-sidebar-foreground">
+            Dronacharya AI
+          </span>
         </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {visibleMenuItems.map((item) => (
+          {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 href={item.href}
@@ -96,19 +85,20 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="p-2 space-y-2">
-           <Link href="/login" className="p-2 rounded-lg hover:bg-sidebar-accent block" onClick={() => localStorage.removeItem('userRole')}>
+           <div className="p-2 rounded-lg hover:bg-sidebar-accent">
               <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
                      <AvatarFallback>U</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col text-sidebar-foreground">
-                     <div className='flex items-center gap-2'>
-                        <LogOut className='size-4' />
-                        <span className="text-sm font-medium">Logout</span>
+                     <span className="text-sm font-medium">Teacher</span>
+                     <div className='flex items-center gap-2 text-xs text-sidebar-foreground/70'>
+                        <LogOut className='size-3' />
+                        <span>Logout</span>
                      </div>
                   </div>
               </div>
-           </Link>
+           </div>
         </div>
       </SidebarFooter>
     </Sidebar>
