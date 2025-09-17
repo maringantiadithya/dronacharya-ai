@@ -91,6 +91,14 @@ const generatePptFromLessonFlow = ai.defineFlow(
             const { media } = await ai.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
               prompt: imageGenPrompt,
+              config: {
+                safetySettings: [
+                  {
+                    category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+                    threshold: 'BLOCK_ONLY_HIGH',
+                  },
+                ],
+              },
             });
             
             return {
