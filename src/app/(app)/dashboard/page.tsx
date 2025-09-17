@@ -18,7 +18,7 @@ import {
   Bot,
   ArrowRight
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { useTranslation } from '@/hooks/use-translation';
@@ -105,14 +105,14 @@ export default function DashboardPage() {
             <CardContent className="flex-grow">
               <CardDescription>{t(feature.descriptionKey as any)}</CardDescription>
             </CardContent>
-            <CardFooter>
-                <Button asChild variant="ghost" className="w-full justify-start text-primary group-hover:bg-primary/10">
+            <div className="p-6 pt-0">
+                <Button asChild variant="ghost" className="w-full justify-start text-primary group-hover:bg-primary/10 p-2 h-auto">
                   <Link href={feature.href}>
                     {feature.comingSoon ? 'Coming Soon' : 'Launch Tool'}
                     <ArrowRight className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
                   </Link>
                 </Button>
-            </CardFooter>
+            </div>
           </Card>
         ))}
       </div>

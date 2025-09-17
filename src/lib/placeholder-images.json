@@ -1,0 +1,21 @@
+
+{
+  "slideshow": [
+    {
+      "src": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=2070&auto=format&fit=crop",
+      "hint": "students collaborating"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop",
+      "hint": "students laptop"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1588072432836-e10032774350?q=80&w=2072&auto=format&fit=crop",
+      "hint": "classroom empty"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1509062522246-3755977927d7?q=80&w=2132&auto=format&fit=crop",
+      "hint": "teacher classroom"
+    }
+  ]
+}
