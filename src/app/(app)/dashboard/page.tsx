@@ -93,12 +93,14 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {features.map((feature) => (
-          <Card key={feature.href} className="group flex flex-col transform-gpu transition-all duration-300 ease-in-out hover:shadow-2xl hover:-translate-y-2 border-transparent hover:border-primary/20 bg-card/50 hover:bg-card">
-            <CardHeader className="flex-row items-center gap-4 pb-4">
+          <Card key={feature.href} className="group flex flex-col transform-gpu transition-all duration-300 ease-in-out hover:shadow-2xl hover:-translate-y-2 bg-card/80 backdrop-blur-sm hover:border-primary/20">
+            <CardHeader className="flex-row items-start gap-4 pb-4">
               <div className="p-3 bg-primary/10 rounded-lg">
                 <feature.icon className="h-6 w-6 text-primary" />
               </div>
-              <CardTitle className="text-lg font-headline">{t(feature.titleKey as any)}</CardTitle>
+              <div className="flex-1">
+                <CardTitle className="text-lg font-headline">{t(feature.titleKey as any)}</CardTitle>
+              </div>
             </CardHeader>
             <CardContent className="flex-grow">
               <CardDescription>{t(feature.descriptionKey as any)}</CardDescription>

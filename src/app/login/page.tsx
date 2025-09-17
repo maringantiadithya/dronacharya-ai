@@ -27,7 +27,7 @@ export default function LoginPage() {
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background p-4 overflow-hidden">
       <div className="absolute inset-0 -z-10 h-full w-full bg-white bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:6rem_4rem] dark:bg-slate-950 dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)]">
-        <div className="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_500px_at_50%_200px,hsl(var(--primary)/0.15),transparent)]"></div>
+        <div className="absolute bottom-0 left-0 right-0 top-0 bg-[radial-gradient(circle_500px_at_50%_200px,hsl(var(--primary)/0.1),transparent)]"></div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center max-w-6xl w-full">
@@ -45,7 +45,7 @@ export default function LoginPage() {
         </div>
 
         <div className="w-full max-w-md mx-auto">
-          <Card className="shadow-2xl">
+          <Card className="shadow-2xl bg-card/80 backdrop-blur-sm">
               <CardHeader>
               <CardTitle>Welcome Back</CardTitle>
               <CardDescription>

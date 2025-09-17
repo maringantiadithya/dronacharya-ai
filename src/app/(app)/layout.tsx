@@ -83,7 +83,7 @@ function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <div className="p-2 space-y-2">
-           <div className="p-2 rounded-lg hover:bg-sidebar-border/50">
+           <Link href="/login" className="p-2 block rounded-lg hover:bg-sidebar-border/50">
               <div className="flex items-center gap-3">
                   <Avatar className="h-9 w-9">
                      <AvatarFallback className="bg-primary/20 text-primary font-semibold">T</AvatarFallback>
@@ -94,7 +94,7 @@ function AppSidebar() {
                   </div>
                   <LogOut className='ml-auto size-4 text-sidebar-foreground/70' />
               </div>
-           </div>
+           </Link>
         </div>
       </SidebarFooter>
     </Sidebar>
