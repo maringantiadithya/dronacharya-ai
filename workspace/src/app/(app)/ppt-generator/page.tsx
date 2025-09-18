@@ -127,45 +127,41 @@ const PresentationView = ({ slides, onExit }: { slides: Slide[], onExit: () => v
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col">
       <div className="flex-grow relative">
-        <Carousel currentIndex={currentSlide} onIndexChange={setCurrentSlide} className="w-full h-full">
-          <CarouselContent currentIndex={currentSlide} className="h-full">
+        <div className="w-full h-full">
             {slides.map((slide, index) => (
-              <CarouselItem key={index} className="h-full">
-                <div className="w-full h-full p-8">
-                  <Card className="w-full h-full flex flex-col overflow-hidden">
-                    <CardContent className="flex-grow p-6 flex flex-col md:flex-row items-center gap-6">
-                      <div className="md:w-1/2 w-full h-full relative bg-muted rounded-lg overflow-hidden">
-                        {slide.imageDataUri ? (
-                          <Image 
-                            src={slide.imageDataUri} 
-                            alt={slide.title} 
-                            fill
-                            className="object-contain p-2"
-                          />
-                        ) : (
-                          <div className="flex items-center justify-center h-full text-muted-foreground">
-                            <p>No image generated</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="md:w-1/2 w-full h-full flex flex-col space-y-4">
-                        <div className="bg-primary/10 border-l-4 border-primary p-3 rounded-r-lg">
-                          <h3 className="text-3xl font-bold text-primary">
-                            {index + 1}. {slide.title}
-                          </h3>
+              <div key={index} className={`w-full h-full p-8 ${index === currentSlide ? 'block' : 'hidden'}`}>
+                <Card className="w-full h-full flex flex-col overflow-hidden">
+                  <CardContent className="flex-grow p-6 flex flex-col md:flex-row items-center gap-6">
+                    <div className="md:w-1/2 w-full h-full relative bg-muted rounded-lg overflow-hidden">
+                      {slide.imageDataUri ? (
+                        <Image 
+                          src={slide.imageDataUri} 
+                          alt={slide.title} 
+                          fill
+                          className="object-contain p-2"
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center h-full text-muted-foreground">
+                          <p>No image generated</p>
                         </div>
-                        <ul className="list-disc pl-5 space-y-2 text-lg text-muted-foreground flex-grow">
-                          {slide.content.map((point, i) => (
-                            <li key={i}>{point}</li>
-                          ))}
-                        </ul>
+                      )}
+                    </div>
+                    <div className="md:w-1/2 w-full h-full flex flex-col space-y-4">
+                      <div className="bg-primary/10 border-l-4 border-primary p-3 rounded-r-lg">
+                        <h3 className="text-3xl font-bold text-primary">
+                          {index + 1}. {slide.title}
+                        </h3>
                       </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </CarouselItem>
+                      <ul className="list-disc pl-5 space-y-2 text-lg text-muted-foreground flex-grow">
+                        {slide.content.map((point, i) => (
+                          <li key={i}>{point}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             ))}
-          </CarouselContent>
           <div className="absolute inset-0 pointer-events-none">
             <canvas 
               ref={canvasRef}
@@ -179,9 +175,25 @@ const PresentationView = ({ slides, onExit }: { slides: Slide[], onExit: () => v
               onTouchMove={draw}
             />
           </div>
-          <CarouselPrevious onClick={prevSlide} disabled={currentSlide === 0} />
-          <CarouselNext onClick={nextSlide} disabled={currentSlide === slides.length - 1} />
-        </Carousel>
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10"
+            onClick={prevSlide}
+            disabled={currentSlide === 0}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10"
+            onClick={nextSlide}
+            disabled={currentSlide === slides.length - 1}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
       <div className="bg-muted p-4 flex justify-center items-center gap-4 border-t">
         <p className="text-sm text-muted-foreground">Slide {currentSlide + 1} of {slides.length}</p>
@@ -203,8 +215,12 @@ export default function PptGeneratorPage() {
   const [result, setResult] = useState<GeneratePptOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isPresenting, setIsPresenting] = useState(false);
-  const [currentSlideIdx, setCurrentSlideIdx] = useState(0);
   const { toast } = useToast();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const [formData, setFormData] = useState<FormData>({
     lessonContext: '',
@@ -252,6 +268,10 @@ export default function PptGeneratorPage() {
     }
   };
 
+  if (!isMounted) {
+    return null; // or a loading spinner
+  }
+
   if (isPresenting && result) {
     return <PresentationView slides={result.slides} onExit={() => setIsPresenting(false)} />;
   }
@@ -264,7 +284,7 @@ export default function PptGeneratorPage() {
       </div>
       
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
-        <div className="lg:col-span-2 space-y-8">
+        <div className="lg-col-span-2 space-y-8">
           <Card>
             <form onSubmit={handleSubmit}>
               <CardHeader>
@@ -362,7 +382,6 @@ export default function PptGeneratorPage() {
                     align: "start",
                   }}
                   className="w-full"
-                  onIndexChange={setCurrentSlideIdx}
                 >
                   <CarouselContent>
                     {result.slides.map((slide, index) => (
