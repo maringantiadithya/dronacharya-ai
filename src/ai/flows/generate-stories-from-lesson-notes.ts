@@ -80,7 +80,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     const slidesWithImages = await Promise.all(
       slides.map(async slide => {
         try {
-          const imageGenPrompt = `Educational illustration for children aged ${input.ageGroup}: ${slide.imagePrompt}. Simple, colorful, child-friendly cartoon style.`;
+          const imageGenPrompt = `Educational illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon.`;
 
           const { media } = await ai.generate({
             model: 'googleai/imagen-4.0-fast-generate-001',
@@ -89,6 +89,18 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
               safetySettings: [
                 {
                   category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_HATE_SPEECH',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_HARASSMENT',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
                   threshold: 'BLOCK_ONLY_HIGH',
                 },
               ],
@@ -100,7 +112,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
             imageDataUri: media?.url,
           };
         } catch (e) {
-          console.error('Error during image generation for slide:', slide.paragraph, e);
+          console.error(`Image generation failed for slide "${slide.paragraph.substring(0, 30)}...":`, e);
           return {
             ...slide,
             imageDataUri: undefined,

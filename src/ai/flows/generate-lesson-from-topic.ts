@@ -82,7 +82,7 @@ const generateLessonFromTopicFlow = ai.defineFlow(
     const slidesWithImages = await Promise.all(
       generatedContent.slides.map(async (slide) => {
         try {
-          const imageGenPrompt = `A clean, simple, digital illustration for a children's lesson about "${input.topic}", suitable for ${input.ageGroup} year olds. The scene should be: ${slide.imagePrompt}. The illustration should be vibrant and engaging, with a white background.`;
+          const imageGenPrompt = `Simple, vibrant digital illustration for a children's lesson. Scene: ${slide.imagePrompt}. Style: clean, engaging, white background.`;
           
           const { media } = await ai.generate({
             model: 'googleai/imagen-4.0-fast-generate-001',
@@ -91,6 +91,18 @@ const generateLessonFromTopicFlow = ai.defineFlow(
               safetySettings: [
                 {
                   category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_HATE_SPEECH',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_HARASSMENT',
+                  threshold: 'BLOCK_ONLY_HIGH',
+                },
+                {
+                  category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
                   threshold: 'BLOCK_ONLY_HIGH',
                 },
               ],
@@ -102,7 +114,7 @@ const generateLessonFromTopicFlow = ai.defineFlow(
             imageDataUri: media?.url,
           };
         } catch (e) {
-          console.error('Error during image generation for slide:', slide.title, e);
+          console.error(`Image generation failed for slide "${slide.title}":`, e);
           // Return the slide without an image if generation fails
           return {
             ...slide,
