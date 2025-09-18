@@ -67,11 +67,18 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     outputSchema: GenerateStoriesOutputSchema,
   },
   async input => {
-    const llmResponse = await textGenerationPrompt(input);
-
+    let llmResponse;
+    try {
+      llmResponse = await textGenerationPrompt(input);
+    } catch (error) {
+      console.error("Story generation failed:", error);
+      // Re-throw a more user-friendly error
+      throw new Error("The AI model is currently busy. Please try again in a few moments.");
+    }
+    
     const { output } = llmResponse;
 
-    if (!output || !output.slides) {
+    if (!output || !output.slides || output.slides.length === 0) {
       throw new Error("Story generation failed: The AI model did not return valid story content.");
     }
 
@@ -80,7 +87,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
     const slidesWithImages = await Promise.all(
       slides.map(async slide => {
         try {
-          const imageGenPrompt = `Educational illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon.`;
+          const imageGenPrompt = `Educational illustration for children, textbook style. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
 
           const { media } = await ai.generate({
             model: 'googleai/imagen-4.0-fast-generate-001',
