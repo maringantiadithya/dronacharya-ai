@@ -34,7 +34,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes, type GenerateStoriesOutput } from '@/ai/flows/generate-stories-from-lesson-notes';
 import { generateSpeechFromText } from '@/ai/flows/generate-speech-from-text';
-import { BookText, Sparkles, Loader2, Volume2 } from 'lucide-react';
+import { generateVideoFromStory } from '@/ai/flows/generate-video-from-story';
+import { BookText, Sparkles, Loader2, Volume2, Video } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
@@ -56,7 +57,9 @@ export default function StoryGeneratorPage() {
   const [result, setResult] = useState<GenerateStoriesOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isNarrating, setIsNarrating] = useState(false);
+  const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [videoSrc, setVideoSrc] = useState<string | null>(null);
   const [language, setLanguage] = useState('English');
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = React.useState(0);
@@ -76,18 +79,25 @@ export default function StoryGeneratorPage() {
       return;
     }
 
-    setCurrentSlide(carouselApi.selectedScrollSnap());
-
-    carouselApi.on('select', () => {
+    const handleSelect = () => {
       setCurrentSlide(carouselApi.selectedScrollSnap());
       setAudioSrc(null); // Reset audio when slide changes
-    });
+      setVideoSrc(null); // Reset video when slide changes
+    }
+
+    setCurrentSlide(carouselApi.selectedScrollSnap());
+    carouselApi.on('select', handleSelect);
+    
+    return () => {
+      carouselApi.off('select', handleSelect);
+    }
   }, [carouselApi]);
 
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
     setResult(null);
     setAudioSrc(null);
+    setVideoSrc(null);
     try {
       const storyResult = await generateStoriesFromLessonNotes(data);
       if (!storyResult || !storyResult.slides) {
@@ -99,7 +109,7 @@ export default function StoryGeneratorPage() {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to generate the story. Please try again.',
+        description: (error as Error).message || 'Failed to generate the story. Please try again.',
       });
     } finally {
       setIsLoading(false);
@@ -128,6 +138,38 @@ export default function StoryGeneratorPage() {
       });
     } finally {
       setIsNarrating(false);
+    }
+  };
+  
+  const handleVideoGeneration = async () => {
+    if (!result || !result.slides[currentSlide]) return;
+
+    setIsGeneratingVideo(true);
+    setVideoSrc(null);
+    toast({
+      title: 'Starting Video Generation',
+      description: 'This can take up to a minute. Please wait...',
+    });
+
+    try {
+      const videoPrompt = result.slides[currentSlide].imagePrompt;
+      const { videoDataUri } = await generateVideoFromStory({
+        prompt: videoPrompt,
+      });
+      setVideoSrc(videoDataUri);
+      toast({
+        title: 'Video Generated!',
+        description: 'Your video is ready to play.',
+      });
+    } catch (error) {
+      console.error('Video generation failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Video Generation Failed',
+        description: 'Could not generate a video for this slide.',
+      });
+    } finally {
+      setIsGeneratingVideo(false);
     }
   };
 
@@ -206,7 +248,7 @@ export default function StoryGeneratorPage() {
                 <div>
                     <CardTitle>Generated Story</CardTitle>
                     <CardDescription>
-                        Here is the story generated from your lesson notes. You can also listen to it.
+                        Here is the story generated from your lesson notes. You can listen or watch a video.
                     </CardDescription>
                 </div>
             </CardHeader>
@@ -227,7 +269,12 @@ export default function StoryGeneratorPage() {
                                         <Card className="h-[350px] flex flex-col overflow-hidden">
                                             <CardContent className="p-4 flex flex-col gap-4 items-center h-full">
                                                 <div className="relative w-full flex-grow-[2] bg-muted rounded-lg overflow-hidden">
-                                                    {slide.imageDataUri ? (
+                                                    {videoSrc && currentSlide === index ? (
+                                                        <video key={videoSrc} controls autoPlay className="w-full h-full object-contain">
+                                                          <source src={videoSrc} type="video/mp4" />
+                                                          Your browser does not support the video tag.
+                                                        </video>
+                                                    ) : slide.imageDataUri ? (
                                                         <Image 
                                                             src={slide.imageDataUri} 
                                                             alt={slide.imagePrompt} 
@@ -253,9 +300,9 @@ export default function StoryGeneratorPage() {
                             <CarouselPrevious className="-left-4" />
                             <CarouselNext className="-right-4" />
                         </Carousel>
-                        <div className="flex items-center justify-center gap-4 pt-2">
-                             <Select value={language} onValueChange={setLanguage}>
-                                <SelectTrigger className="w-[180px]">
+                        <div className="flex items-center justify-center gap-2 pt-2">
+                             <Select value={language} onValueChange={setLanguage} disabled={isNarrating}>
+                                <SelectTrigger className="w-[140px]">
                                     <SelectValue placeholder="Select Language" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -266,9 +313,13 @@ export default function StoryGeneratorPage() {
                                     <SelectItem value="Telugu">Telugu</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <Button onClick={handleNarration} disabled={isNarrating}>
+                            <Button onClick={handleNarration} disabled={isNarrating || isGeneratingVideo}>
                                 {isNarrating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
-                                Listen to Story
+                                Listen
+                            </Button>
+                            <Button onClick={handleVideoGeneration} disabled={isGeneratingVideo || isNarrating}>
+                                {isGeneratingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
+                                Generate Video
                             </Button>
                         </div>
                         {audioSrc && (
