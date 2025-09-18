@@ -33,14 +33,17 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { generateStoriesFromLessonNotes, type GenerateStoriesOutput } from '@/ai/flows/generate-stories-from-lesson-notes';
-import { BookText, Sparkles, Loader2 } from 'lucide-react';
+import { generateSpeechFromText } from '@/ai/flows/generate-speech-from-text';
+import { BookText, Sparkles, Loader2, Volume2 } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  type CarouselApi,
 } from '@/components/ui/carousel';
+import * as React from 'react';
 
 const formSchema = z.object({
   lessonNotes: z.string().min(20, 'Please enter at least 20 characters of lesson notes.'),
@@ -49,10 +52,15 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-
 export default function StoryGeneratorPage() {
   const [result, setResult] = useState<GenerateStoriesOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isNarrating, setIsNarrating] = useState(false);
+  const [audioSrc, setAudioSrc] = useState<string | null>(null);
+  const [language, setLanguage] = useState('English');
+  const [carouselApi, setCarouselApi] = React.useState<CarouselApi>();
+  const [currentSlide, setCurrentSlide] = React.useState(0);
+
   const { toast } = useToast();
 
   const form = useForm<FormValues>({
@@ -63,9 +71,23 @@ export default function StoryGeneratorPage() {
     },
   });
 
+  React.useEffect(() => {
+    if (!carouselApi) {
+      return;
+    }
+
+    setCurrentSlide(carouselApi.selectedScrollSnap());
+
+    carouselApi.on('select', () => {
+      setCurrentSlide(carouselApi.selectedScrollSnap());
+      setAudioSrc(null); // Reset audio when slide changes
+    });
+  }, [carouselApi]);
+
   const onSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
     setResult(null);
+    setAudioSrc(null);
     try {
       const storyResult = await generateStoriesFromLessonNotes(data);
       setResult(storyResult);
@@ -81,6 +103,30 @@ export default function StoryGeneratorPage() {
     }
   };
 
+  const handleNarration = async () => {
+    if (!result || !result.slides[currentSlide]) return;
+
+    setIsNarrating(true);
+    setAudioSrc(null);
+
+    try {
+      const textToNarrate = result.slides[currentSlide].paragraph;
+      const { media } = await generateSpeechFromText({
+        text: textToNarrate,
+        language,
+      });
+      setAudioSrc(media);
+    } catch (error) {
+      console.error('Narration failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Narration Failed',
+        description: 'Could not generate audio for the story.',
+      });
+    } finally {
+      setIsNarrating(false);
+    }
+  };
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -153,11 +199,11 @@ export default function StoryGeneratorPage() {
 
         <div className="space-y-4">
           <Card className="sticky top-20">
-            <CardHeader className="flex flex-row justify-between items-start">
+            <CardHeader>
                 <div>
                     <CardTitle>Generated Story</CardTitle>
                     <CardDescription>
-                        Here is the story generated from your lesson notes.
+                        Here is the story generated from your lesson notes. You can also listen to it.
                     </CardDescription>
                 </div>
             </CardHeader>
@@ -170,7 +216,7 @@ export default function StoryGeneratorPage() {
                 ) : result ? (
                     <div className='space-y-4'>
                         <h3 className="text-xl font-bold font-headline text-primary text-center">{result.title}</h3>
-                        <Carousel className="w-full">
+                        <Carousel className="w-full" setApi={setCarouselApi}>
                             <CarouselContent>
                                 {result.slides.map((slide, index) => (
                                 <CarouselItem key={index}>
@@ -204,6 +250,29 @@ export default function StoryGeneratorPage() {
                             <CarouselPrevious className="-left-4" />
                             <CarouselNext className="-right-4" />
                         </Carousel>
+                        <div className="flex items-center justify-center gap-4 pt-2">
+                             <Select value={language} onValueChange={setLanguage}>
+                                <SelectTrigger className="w-[180px]">
+                                    <SelectValue placeholder="Select Language" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="English">English</SelectItem>
+                                    <SelectItem value="Hindi">Hindi</SelectItem>
+                                    <SelectItem value="Punjabi">Punjabi</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Button onClick={handleNarration} disabled={isNarrating}>
+                                {isNarrating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Volume2 className="mr-2 h-4 w-4" />}
+                                Listen to Story
+                            </Button>
+                        </div>
+                        {audioSrc && (
+                            <div className="pt-2">
+                                <audio controls autoPlay src={audioSrc} className="w-full">
+                                    Your browser does not support the audio element.
+                                </audio>
+                            </div>
+                        )}
                     </div>
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
