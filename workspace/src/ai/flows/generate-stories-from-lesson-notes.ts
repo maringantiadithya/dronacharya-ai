@@ -11,7 +11,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { generateImageForSlide } from './image-generation';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -84,15 +83,13 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     const { title, slides } = output;
 
-    const slidesWithImages = await Promise.all(
-      slides.map(async slide => {
-        const imageDataUri = await generateImageForSlide(slide.imagePrompt);
+    const slidesWithImages = slides.map((slide, index) => {
+        const seed = Math.floor(Math.random() * 1000) + index;
         return {
           ...slide,
-          imageDataUri,
+          imageDataUri: `https://picsum.photos/seed/${seed}/600/400`,
         };
-      })
-    );
+      });
 
     return {
       title,

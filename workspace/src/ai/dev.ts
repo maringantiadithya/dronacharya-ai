@@ -17,4 +17,3 @@ import '@/ai/flows/generate-quiz-from-context.ts';
 import '@/ai/flows/generate-daily-english-task.ts';
 import '@/ai/flows/generate-speech-from-text.ts';
 import '@/ai/flows/generate-video-from-story.ts';
-import '@/ai/flows/image-generation.ts';

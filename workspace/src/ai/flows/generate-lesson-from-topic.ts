@@ -10,7 +10,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { generateImageForSlide } from './image-generation';
 
 const GenerateLessonInputSchema = z.object({
   topic: z.string().describe('The topic for the lesson.'),
@@ -79,16 +78,14 @@ const generateLessonFromTopicFlow = ai.defineFlow(
       throw new Error("Failed to generate lesson content.");
     }
 
-    // 2. Generate an image for each slide using its image prompt
-    const slidesWithImages = await Promise.all(
-      generatedContent.slides.map(async (slide) => {
-        const imageDataUri = await generateImageForSlide(slide.imagePrompt);
+    // 2. Generate a placeholder image for each slide
+    const slidesWithImages = generatedContent.slides.map((slide, index) => {
+        const seed = Math.floor(Math.random() * 1000) + index;
         return {
           ...slide,
-          imageDataUri,
+          imageDataUri: `https://picsum.photos/seed/${seed}/600/400`,
         };
-      })
-    );
+      });
 
     return { ...generatedContent, slides: slidesWithImages };
   }
