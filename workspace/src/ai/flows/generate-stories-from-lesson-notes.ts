@@ -11,6 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { generateImageForSlide } from './image-generation';
 
 const GenerateStoriesInputSchema = z.object({
   lessonNotes: z
@@ -85,28 +86,11 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
 
     const slidesWithImages = await Promise.all(
       slides.map(async slide => {
-        try {
-          const imageGenPrompt = `Educational illustration for children, textbook style. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
-
-          const { media } = await ai.generate({
-            model: 'googleai/gemini-2.5-flash-image-preview',
-            prompt: [{text: imageGenPrompt}],
-            config: {
-              responseModalities: ['IMAGE', 'TEXT'],
-            },
-          });
-
-          return {
-            ...slide,
-            imageDataUri: media?.url,
-          };
-        } catch (e) {
-          console.error(`Image generation failed for slide "${slide.paragraph.substring(0, 30)}...":`, e);
-          return {
-            ...slide,
-            imageDataUri: undefined,
-          };
-        }
+        const imageDataUri = await generateImageForSlide(slide.imagePrompt);
+        return {
+          ...slide,
+          imageDataUri,
+        };
       })
     );
 
