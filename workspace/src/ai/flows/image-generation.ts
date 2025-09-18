@@ -6,6 +6,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 
 /**
  * Generates an image for a slide based on a given prompt.
@@ -18,15 +19,16 @@ export async function generateImageForSlide(
   try {
     // A refined prompt for better consistency with the image generation model.
     const finalImagePrompt = `Educational illustration for a children's lesson. Scene: ${imagePrompt}. Style: simple, vibrant, digital art, child-friendly cartoon.`;
-    
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-image-preview',
+
+    const { output } = await ai.generate({
+      model: googleAI.model('gemini-2.5-flash-image-preview'),
       prompt: [{ text: finalImagePrompt }],
       config: {
-        // IMPORTANT: Both IMAGE and TEXT are required for this model.
         responseModalities: ['IMAGE', 'TEXT'],
       },
     });
+    
+    const media = output?.message.content.find(p => p.media)?.media;
 
     // Check if the media URL exists and is a non-empty string.
     if (media?.url) {
