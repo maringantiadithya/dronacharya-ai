@@ -90,27 +90,10 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
           const imageGenPrompt = `Educational illustration for children, textbook style. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
 
           const { media } = await ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
+            model: 'googleai/gemini-2.5-flash-image-preview',
             prompt: imageGenPrompt,
             config: {
-              safetySettings: [
-                {
-                  category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-                  threshold: 'BLOCK_ONLY_HIGH',
-                },
-                {
-                  category: 'HARM_CATEGORY_HATE_SPEECH',
-                  threshold: 'BLOCK_ONLY_HIGH',
-                },
-                {
-                  category: 'HARM_CATEGORY_HARASSMENT',
-                  threshold: 'BLOCK_ONLY_HIGH',
-                },
-                {
-                  category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-                  threshold: 'BLOCK_ONLY_HIGH',
-                },
-              ],
+              responseModalities: ['IMAGE', 'TEXT'],
             },
           });
 
