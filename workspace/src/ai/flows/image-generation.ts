@@ -28,6 +28,7 @@ export async function generateImageForSlide(
       },
     });
     
+    // Correctly access the media URL from the structured response.
     const media = output?.message.content.find(p => p.media)?.media;
 
     // Check if the media URL exists and is a non-empty string.
