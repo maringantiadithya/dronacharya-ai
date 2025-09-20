@@ -89,11 +89,8 @@ const generatePptFromLessonFlow = ai.defineFlow(
             const imageGenPrompt = `Educational illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon.`;
             
             const { media } = await ai.generate({
-              model: 'googleai/gemini-2.5-flash-image-preview',
-              prompt: [{text: imageGenPrompt}],
-              config: {
-                responseModalities: ['IMAGE', 'TEXT'],
-              },
+              model: 'googleai/imagen-4.0-fast-generate-001',
+              prompt: imageGenPrompt,
             });
             
             return {
