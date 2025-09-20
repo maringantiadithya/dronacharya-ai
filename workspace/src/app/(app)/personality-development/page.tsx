@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -34,7 +34,7 @@ import { useToast } from '@/hooks/use-toast';
 import { generatePersonalityDevStory, type GeneratePersonalityDevStoryOutput } from '@/ai/flows/generate-personality-dev-story';
 import { generateSpeechFromText } from '@/ai/flows/generate-speech-from-text';
 import { generateVideoFromStory } from '@/ai/flows/generate-video-from-story';
-import { Smile, Sparkles, Loader2, Volume2, Video } from 'lucide-react';
+import { Smile, Sparkles, Loader2, Volume2, Video, CheckCircle, Star } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
@@ -45,6 +45,8 @@ import {
 } from '@/components/ui/carousel';
 import * as React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
+import { Label } from '@/components/ui/label';
 
 const formSchema = z.object({
   topic: z.string().nonempty('Please select a topic.'),
@@ -57,6 +59,12 @@ const personalityTraits = [
     "Honesty", "Kindness", "Courage", "Patience", "Teamwork", "Respect", "Responsibility"
 ];
 
+const LEVEL_STORAGE_KEY = 'personalityDevLevel';
+const XP_STORAGE_KEY = 'personalityDevXP';
+const XP_PER_STORY = 25;
+const XP_FOR_NEXT_LEVEL = 100;
+
+
 export default function PersonalityDevelopmentPage() {
   const [result, setResult] = useState<GeneratePersonalityDevStoryOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -67,8 +75,19 @@ export default function PersonalityDevelopmentPage() {
   const [language, setLanguage] = useState('English');
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>();
   const [currentSlide, setCurrentSlide] = React.useState(0);
+  
+  const [level, setLevel] = useState(1);
+  const [xp, setXp] = useState(0);
+  const [taskCompleted, setTaskCompleted] = useState(false);
 
   const { toast } = useToast();
+
+  useEffect(() => {
+    const storedLevel = parseInt(localStorage.getItem(LEVEL_STORAGE_KEY) || '1', 10);
+    const storedXp = parseInt(localStorage.getItem(XP_STORAGE_KEY) || '0', 10);
+    setLevel(storedLevel);
+    setXp(storedXp);
+  }, []);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -98,6 +117,7 @@ export default function PersonalityDevelopmentPage() {
     setResult(null);
     setAudioSrc(null);
     setVideoSrc(null);
+    setTaskCompleted(false);
     try {
       const storyResult = await generatePersonalityDevStory(data);
       setResult(storyResult);
@@ -149,6 +169,35 @@ export default function PersonalityDevelopmentPage() {
       setIsGeneratingVideo(false);
     }
   };
+
+  const handleCompleteTask = () => {
+    let currentXp = xp;
+    let currentLevel = level;
+
+    currentXp += XP_PER_STORY;
+
+    if (currentXp >= XP_FOR_NEXT_LEVEL) {
+      currentLevel += 1;
+      currentXp -= XP_FOR_NEXT_LEVEL;
+      toast({
+        title: 'Level Up!',
+        description: `Congratulations! You've reached Level ${currentLevel}.`,
+      });
+    } else {
+       toast({
+        title: 'Task Complete!',
+        description: `You've earned ${XP_PER_STORY} XP. Keep it up!`,
+      });
+    }
+
+    setLevel(currentLevel);
+    setXp(currentXp);
+    localStorage.setItem(LEVEL_STORAGE_KEY, currentLevel.toString());
+    localStorage.setItem(XP_STORAGE_KEY, currentXp.toString());
+    setTaskCompleted(true);
+  };
+
+  const progressPercentage = (xp / XP_FOR_NEXT_LEVEL) * 100;
 
   return (
     <div className="container mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
@@ -216,12 +265,29 @@ export default function PersonalityDevelopmentPage() {
                 <CardFooter>
                   <Button type="submit" disabled={isLoading} className="w-full">
                     <Sparkles className="mr-2 h-4 w-4" />
-                    {isLoading ? 'Generating Story...' : 'Generate Story'}
+                    {isLoading ? 'Generating Story...' : 'Generate New Story'}
                   </Button>
                 </CardFooter>
               </Card>
             </form>
           </Form>
+
+          <Card className="mt-8">
+             <CardHeader>
+                <CardTitle>Your Progress</CardTitle>
+             </CardHeader>
+             <CardContent className="space-y-4">
+                <div className="flex justify-between items-center text-lg font-bold">
+                    <div className="flex items-center gap-2">
+                        <Star className="text-yellow-400" />
+                        <span>Level {level}</span>
+                    </div>
+                    <span className="text-sm font-medium text-muted-foreground">{xp} / {XP_FOR_NEXT_LEVEL} XP</span>
+                </div>
+                <Progress value={progressPercentage} />
+             </CardContent>
+          </Card>
+
         </div>
 
         <div className="space-y-4">
@@ -245,7 +311,7 @@ export default function PersonalityDevelopmentPage() {
                             <CarouselContent>
                                 {result.slides.map((slide, index) => (
                                 <CarouselItem key={index}>
-                                    <Card className="h-[300px] flex flex-col overflow-hidden">
+                                    <Card className="h-[260px] flex flex-col overflow-hidden">
                                         <CardContent className="p-4 flex flex-col gap-4 items-center h-full">
                                             <div className="relative w-full flex-grow-[2] bg-muted rounded-lg overflow-hidden">
                                                 {videoSrc && currentSlide === index ? (
@@ -285,7 +351,11 @@ export default function PersonalityDevelopmentPage() {
                             </Button>
                             <Button onClick={handleVideoGeneration} disabled={isGeneratingVideo || isNarrating}>
                                 {isGeneratingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
-                                Generate Video
+                                Video
+                            </Button>
+                            <Button onClick={handleCompleteTask} disabled={taskCompleted}>
+                                <CheckCircle className="mr-2 h-4 w-4" />
+                                {taskCompleted ? 'Completed!' : 'Complete Task'}
                             </Button>
                         </div>
                         {audioSrc && (
