@@ -78,14 +78,34 @@ const generateLessonFromTopicFlow = ai.defineFlow(
       throw new Error("Failed to generate lesson content.");
     }
 
-    // 2. Generate a placeholder image for each slide
-    const slidesWithImages = generatedContent.slides.map((slide, index) => {
-        const seed = Math.floor(Math.random() * 1000) + index;
-        return {
-          ...slide,
-          imageDataUri: `https://picsum.photos/seed/${seed}/600/400`,
-        };
-      });
+    // 2. Generate an image for each slide using its image prompt
+    const slidesWithImages = await Promise.all(
+      generatedContent.slides.map(async (slide) => {
+        try {
+          const imageGenPrompt = `Simple, vibrant digital illustration for a children's lesson. Scene: ${slide.imagePrompt}. Style: clean, engaging, white background.`;
+          
+          const { media } = await ai.generate({
+            model: 'googleai/gemini-2.5-flash-image-preview',
+            prompt: [{text: imageGenPrompt}],
+            config: {
+              responseModalities: ['IMAGE', 'TEXT'],
+            },
+          });
+          
+          return {
+            ...slide,
+            imageDataUri: media?.url,
+          };
+        } catch (e) {
+          console.error(`Image generation failed for slide "${slide.title}":`, e);
+          // Return the slide without an image if generation fails
+          return {
+            ...slide,
+            imageDataUri: undefined,
+          };
+        }
+      })
+    );
 
     return { ...generatedContent, slides: slidesWithImages };
   }

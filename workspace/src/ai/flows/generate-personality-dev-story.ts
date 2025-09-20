@@ -77,13 +77,32 @@ const generatePersonalityDevStoryFlow = ai.defineFlow(
 
     const { title, moral, slides } = output;
 
-    const slidesWithImages = slides.map((slide, index) => {
-      const seed = Math.floor(Math.random() * 1000) + index;
-      return {
-        ...slide,
-        imageDataUri: `https://picsum.photos/seed/${seed}/600/400`,
-      };
-    });
+    const slidesWithImages = await Promise.all(
+        slides.map(async (slide) => {
+          try {
+            const imageGenPrompt = `Moral storybook illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
+            
+            const { media } = await ai.generate({
+              model: 'googleai/gemini-2.5-flash-image-preview',
+              prompt: [{text: imageGenPrompt}],
+              config: {
+                responseModalities: ['IMAGE', 'TEXT'],
+              },
+            });
+            
+            return {
+              ...slide,
+              imageDataUri: media?.url,
+            };
+          } catch (e) {
+            console.error(`Image generation failed for slide:`, e);
+            return {
+              ...slide,
+              imageDataUri: undefined,
+            };
+          }
+        })
+      );
 
     return {
       title,
