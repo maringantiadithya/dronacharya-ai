@@ -34,6 +34,8 @@ export const translations = {
     'everydayEnglish.description': 'Daily AI-powered pronunciation and vocabulary practice.',
     'personalityDevelopment.title': 'Personality Development',
     'personalityDevelopment.description': 'Teach valuable life lessons with moral stories.',
+    'students.title': 'Student Portal',
+    'students.description': 'Access student grades and feedback.',
   },
   Hindi: {
     'dashboard.title': 'शिक्षक डैशबोर्ड',
@@ -69,6 +71,8 @@ export const translations = {
     'everydayEnglish.description': 'दैनिक एआई-संचालित उच्चारण और शब्दावली अभ्यास।',
     'personalityDevelopment.title': 'व्यक्तित्व विकास',
     'personalityDevelopment.description': 'नैतिक कहानियों के साथ मूल्यवान जीवन सबक सिखाएं।',
+    'students.title': 'छात्र पोर्टल',
+    'students.description': 'छात्र ग्रेड और प्रतिक्रिया तक पहुंचें।',
   },
   Punjabi: {
     'dashboard.title': 'ਅਧਿਆਪਕ ਡੈਸ਼ਬੋਰਡ',
@@ -104,6 +108,8 @@ export const translations = {
     'everydayEnglish.description': 'ਰੋਜ਼ਾਨਾ ਏਆਈ-ਸੰਚਾਲਿਤ ਉਚਾਰਨ ਅਤੇ ਸ਼ਬਦਾਵਲੀ ਅਭਿਆਸ।',
     'personalityDevelopment.title': 'ਸ਼ਖਸੀਅਤ ਵਿਕਾਸ',
     'personalityDevelopment.description': 'ਨੈਤਿਕ ਕਹਾਣੀਆਂ ਨਾਲ ਕੀਮਤੀ ਜੀਵਨ ਸਬਕ ਸਿਖਾਓ।',
+    'students.title': 'ਵਿਦਿਆਰਥੀ ਪੋਰਟਲ',
+    'students.description': 'ਵਿਦਿਆਰਥੀ ਗ੍ਰੇਡ ਅਤੇ ਫੀਡਬੈਕ ਤੱਕ ਪਹੁੰਚ ਕਰੋ।',
   }
 };
 

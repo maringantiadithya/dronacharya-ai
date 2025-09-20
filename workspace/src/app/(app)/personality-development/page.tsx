@@ -44,7 +44,6 @@ import {
   type CarouselApi,
 } from '@/components/ui/carousel';
 import * as React from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const formSchema = z.object({
