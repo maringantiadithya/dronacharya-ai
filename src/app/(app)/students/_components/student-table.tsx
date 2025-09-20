@@ -1,8 +1,10 @@
+
 'use client';
 
 import { useState } from 'react';
 import type { Student } from '@/lib/types';
-import { format, formatDistanceToNow } from 'date-fns';
+import Link from 'next/link';
+import { formatDistanceToNow } from 'date-fns';
 import {
   Table,
   TableBody,
@@ -21,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Eye } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -68,7 +70,7 @@ export function StudentTable({ initialStudents }: { initialStudents: Student[] }
       id: (students.length + 1).toString(),
       name: data.name,
       email: data.email,
-      userId: `usr_${data.name.toLowerCase().replace(/\s/g, '').slice(0, 8)}`,
+      userId: `usr_${data.name.toLowerCase().replace(/\s/g, '').slice(0, 8)}${Math.floor(Math.random() * 100)}`,
       lastLogin: new Date().toISOString(),
       status: 'Active',
     };
@@ -173,8 +175,13 @@ export function StudentTable({ initialStudents }: { initialStudents: Student[] }
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuItem asChild>
+                        <Link href={`/students/${student.userId}`}>
+                          <Eye className="mr-2 h-4 w-4" />
+                          View Portal
+                        </Link>
+                      </DropdownMenuItem>
                       <DropdownMenuItem>Edit</DropdownMenuItem>
-                      <DropdownMenuItem>View Profile</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem className="text-destructive">
                         Delete
