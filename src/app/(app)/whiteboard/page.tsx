@@ -297,6 +297,16 @@ export default function WhiteboardPage() {
     const canvas = canvasRef.current;
     if (!canvas) return '';
 
+    // Fix: Check if canvas has a valid size before proceeding
+    if (canvas.width === 0 || canvas.height === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Whiteboard Not Ready',
+        description: 'The whiteboard is still loading. Please try again in a moment.',
+      });
+      return '';
+    }
+
     const tempCanvas = document.createElement('canvas');
     tempCanvas.width = canvas.width;
     tempCanvas.height = canvas.height;
@@ -316,11 +326,7 @@ export default function WhiteboardPage() {
   const handleGenerateQuiz = useCallback(async () => {
     const handwritingImage = getCanvasImageData();
     if (!handwritingImage) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not find whiteboard content to generate a quiz from.',
-      });
+      // getCanvasImageData will show a toast if there's an issue
       return;
     }
 
@@ -363,10 +369,7 @@ export default function WhiteboardPage() {
     const handwritingImage = getCanvasImageData();
     if (!handwritingImage) {
       if (!isAuto) {
-         toast({
-            title: 'Empty Whiteboard',
-            description: 'Please write something on the whiteboard to analyze.',
-          });
+         // getCanvasImageData will show a toast if there's an issue
       }
       return;
     }
@@ -420,10 +423,7 @@ export default function WhiteboardPage() {
   const handleGetHelp = async () => {
     const handwritingImage = getCanvasImageData();
     if (!handwritingImage) {
-        toast({
-          title: 'Empty Whiteboard',
-          description: 'Please write something on the whiteboard to get help.',
-        });
+        // getCanvasImageData will show a toast if there's an issue
         return;
     }
     setIsGettingHelp(true);
