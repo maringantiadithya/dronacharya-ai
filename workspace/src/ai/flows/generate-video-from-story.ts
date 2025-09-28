@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent to generate a video from a story prompt.
@@ -7,7 +8,7 @@
  * - GenerateVideoFromStoryOutput - The return type for the function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 import type { MediaPart } from 'genkit';
@@ -33,9 +34,9 @@ export type GenerateVideoFromStoryOutput = z.infer<
 async function downloadVideoAsDataUri(video: MediaPart): Promise<string> {
   const fetch = (await import('node-fetch')).default;
   // The URL from the Veo API needs the API key appended to it to be downloadable.
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY_SECONDARY;
   if (!apiKey) {
-    throw new Error('GEMINI_API_KEY environment variable is not set.');
+    throw new Error('GEMINI_API_KEY_SECONDARY environment variable is not set.');
   }
 
   const videoDownloadResponse = await fetch(
@@ -54,14 +55,14 @@ async function downloadVideoAsDataUri(video: MediaPart): Promise<string> {
   return `data:video/mp4;base64,${base64}`;
 }
 
-const generateVideoFromStoryFlow = ai.defineFlow(
+const generateVideoFromStoryFlow = aiCreative.defineFlow(
   {
     name: 'generateVideoFromStoryFlow',
     inputSchema: GenerateVideoFromStoryInputSchema,
     outputSchema: GenerateVideoFromStoryOutputSchema,
   },
   async ({ prompt }) => {
-    let { operation } = await ai.generate({
+    let { operation } = await aiCreative.generate({
       model: googleAI.model('veo-2.0-generate-001'),
       prompt: `Educational animation for children, textbook style. Scene: ${prompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`,
       config: {
@@ -77,7 +78,7 @@ const generateVideoFromStoryFlow = ai.defineFlow(
     // Poll for completion, waiting 5 seconds between checks.
     while (!operation.done) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
-      operation = await ai.checkOperation(operation);
+      operation = await aiCreative.checkOperation(operation);
     }
 
     if (operation.error) {

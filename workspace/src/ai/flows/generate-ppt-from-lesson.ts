@@ -8,7 +8,7 @@
  * - GeneratePptOutput - The return type for the function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GeneratePptInputSchema = z.object({
@@ -45,7 +45,7 @@ export async function generatePptFromLesson(
   return generatePptFromLessonFlow(input);
 }
 
-const textGenerationPrompt = ai.definePrompt({
+const textGenerationPrompt = aiCreative.definePrompt({
   name: 'generatePptTextPrompt',
   input: { schema: GeneratePptInputSchema },
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
@@ -67,7 +67,7 @@ const textGenerationPrompt = ai.definePrompt({
 });
 
 
-const generatePptFromLessonFlow = ai.defineFlow(
+const generatePptFromLessonFlow = aiCreative.defineFlow(
   {
     name: 'generatePptFromLessonFlow',
     inputSchema: GeneratePptInputSchema,
@@ -88,7 +88,7 @@ const generatePptFromLessonFlow = ai.defineFlow(
           try {
             const imageGenPrompt = `Educational illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon.`;
             
-            const { media } = await ai.generate({
+            const { media } = await aiCreative.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
               prompt: imageGenPrompt,
             });

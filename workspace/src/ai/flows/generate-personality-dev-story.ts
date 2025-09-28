@@ -9,7 +9,7 @@
  * - GeneratePersonalityDevStoryOutput - The return type for the function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GeneratePersonalityDevStoryInputSchema = z.object({
@@ -41,7 +41,7 @@ export async function generatePersonalityDevStory(
   return generatePersonalityDevStoryFlow(input);
 }
 
-const textGenerationPrompt = ai.definePrompt({
+const textGenerationPrompt = aiCreative.definePrompt({
   name: 'generatePersonalityDevStoryTextPrompt',
   input: { schema: GeneratePersonalityDevStoryInputSchema },
   output: { schema: GeneratePersonalityDevStoryOutputSchema.omit({ slides: true }).extend({
@@ -62,7 +62,7 @@ Age Group: {{{ageGroup}}}
 `,
 });
 
-const generatePersonalityDevStoryFlow = ai.defineFlow(
+const generatePersonalityDevStoryFlow = aiCreative.defineFlow(
   {
     name: 'generatePersonalityDevStoryFlow',
     inputSchema: GeneratePersonalityDevStoryInputSchema,
@@ -82,7 +82,7 @@ const generatePersonalityDevStoryFlow = ai.defineFlow(
           try {
             const imageGenPrompt = `Moral storybook illustration for children. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
             
-            const { media } = await ai.generate({
+            const { media } = await aiCreative.generate({
               model: 'googleai/imagen-4.0-fast-generate-001',
               prompt: imageGenPrompt,
             });

@@ -9,7 +9,7 @@
  * - GenerateStoriesOutput - The return type for the generateStoriesFromLessonNotes function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GenerateStoriesInputSchema = z.object({
@@ -40,7 +40,7 @@ export async function generateStoriesFromLessonNotes(
   return generateStoriesFromLessonNotesFlow(input);
 }
 
-const textGenerationPrompt = ai.definePrompt({
+const textGenerationPrompt = aiCreative.definePrompt({
   name: 'generateStoriesTextPrompt',
   input: { schema: GenerateStoriesInputSchema },
   output: { schema: GenerateStoriesOutputSchema.omit({ slides: true }).extend({
@@ -60,7 +60,7 @@ Age Group: {{{ageGroup}}}
 `,
 });
 
-const generateStoriesFromLessonNotesFlow = ai.defineFlow(
+const generateStoriesFromLessonNotesFlow = aiCreative.defineFlow(
   {
     name: 'generateStoriesFromLessonNotesFlow',
     inputSchema: GenerateStoriesInputSchema,
@@ -89,7 +89,7 @@ const generateStoriesFromLessonNotesFlow = ai.defineFlow(
         try {
           const imageGenPrompt = `Educational illustration for children, textbook style. Scene: ${slide.imagePrompt}. Style: simple, colorful, child-friendly cartoon, clean lines.`;
 
-          const { media } = await ai.generate({
+          const { media } = await aiCreative.generate({
             model: 'googleai/imagen-4.0-fast-generate-001',
             prompt: imageGenPrompt,
           });

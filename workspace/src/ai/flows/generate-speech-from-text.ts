@@ -8,7 +8,7 @@
  * - GenerateSpeechOutput - The return type for the function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 import wav from 'wav';
@@ -66,7 +66,7 @@ async function toWav(
   });
 }
 
-const generateSpeechFromTextFlow = ai.defineFlow(
+const generateSpeechFromTextFlow = aiCreative.defineFlow(
   {
     name: 'generateSpeechFromTextFlow',
     inputSchema: GenerateSpeechInputSchema,
@@ -91,7 +91,7 @@ const generateSpeechFromTextFlow = ai.defineFlow(
     }
 
     // Step 2: Generate speech from the (potentially translated) text.
-    const { media } = await ai.generate({
+    const { media } = await aiCreative.generate({
       model: googleAI.model('gemini-2.5-flash-preview-tts'),
       config: {
         responseModalities: ['AUDIO'],

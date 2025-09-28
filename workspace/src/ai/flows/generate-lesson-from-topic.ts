@@ -8,7 +8,7 @@
  * - GenerateLessonOutput - The return type for the function.
  */
 
-import { ai } from '@/ai/genkit';
+import { aiCreative } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const GenerateLessonInputSchema = z.object({
@@ -40,7 +40,7 @@ export async function generateLessonFromTopic(
   return generateLessonFromTopicFlow(input);
 }
 
-const textGenerationPrompt = ai.definePrompt({
+const textGenerationPrompt = aiCreative.definePrompt({
   name: 'generateLessonTextPrompt',
   input: { schema: GenerateLessonInputSchema },
   output: { schema: GenerateLessonOutputSchema.omit({ slides: true }).extend({
@@ -63,7 +63,7 @@ Number of Slides: {{{numSlides}}}
 Generate the lesson content now.`,
 });
 
-const generateLessonFromTopicFlow = ai.defineFlow(
+const generateLessonFromTopicFlow = aiCreative.defineFlow(
   {
     name: 'generateLessonFromTopicFlow',
     inputSchema: GenerateLessonInputSchema,
@@ -84,7 +84,7 @@ const generateLessonFromTopicFlow = ai.defineFlow(
         try {
           const imageGenPrompt = `Simple, vibrant digital illustration for a children's lesson. Scene: ${slide.imagePrompt}. Style: clean, engaging, white background.`;
           
-          const { media } = await ai.generate({
+          const { media } = await aiCreative.generate({
             model: 'googleai/imagen-4.0-fast-generate-001',
             prompt: imageGenPrompt,
           });
