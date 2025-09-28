@@ -100,16 +100,13 @@ export default function StoryGeneratorPage() {
     setVideoSrc(null);
     try {
       const storyResult = await generateStoriesFromLessonNotes(data);
-      if (!storyResult || !storyResult.slides) {
-        throw new Error("Story generation failed: The AI model did not return valid story content.");
-      }
       setResult(storyResult);
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
-        title: 'Error',
-        description: (error as Error).message || 'Failed to generate the story. Please try again.',
+        title: 'Error Generating Story',
+        description: (error as Error).message || 'An unexpected error occurred. Please try again.',
       });
     } finally {
       setIsLoading(false);
