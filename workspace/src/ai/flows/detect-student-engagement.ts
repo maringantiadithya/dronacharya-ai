@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to detect student engagement from an image with higher accuracy.
@@ -8,7 +7,7 @@
  * - DetectStudentEngagementOutput - The return type for the detectStudentEngagement function.
  */
 
-import {aiCreative} from '@/ai/genkit';
+import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const DetectStudentEngagementInputSchema = z.object({
@@ -41,11 +40,11 @@ export async function detectStudentEngagement(input: DetectStudentEngagementInpu
   return detectStudentEngagementFlow(input);
 }
 
-const prompt = aiCreative.definePrompt({
+const prompt = ai.definePrompt({
   name: 'detectStudentEngagementPrompt',
   input: {schema: DetectStudentEngagementInputSchema},
   output: {schema: DetectStudentEngagementOutputSchema},
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an expert educational psychologist specializing in analyzing student engagement from visual cues in a classroom setting. Your task is to provide a highly accurate and detailed assessment of a student's engagement level from a single image.
 
 Analyze the provided image for specific, observable behaviors.
@@ -80,7 +79,7 @@ Analyze this image now:
 `,
 });
 
-const detectStudentEngagementFlow = aiCreative.defineFlow(
+const detectStudentEngagementFlow = ai.defineFlow(
   {
     name: 'detectStudentEngagementFlow',
     inputSchema: DetectStudentEngagementInputSchema,

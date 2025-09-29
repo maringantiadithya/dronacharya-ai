@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to recommend fixes for code.
@@ -32,7 +31,7 @@ const prompt = aiCreative.definePrompt({
   name: 'recommendFixesPrompt',
   input: { schema: RecommendFixesInputSchema },
   output: { schema: RecommendFixesOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an expert code debugger.
 You will receive a snippet of code in a specific language that may contain errors.
 Your task is to analyze the code and provide a list of concrete suggestions to fix the bugs.

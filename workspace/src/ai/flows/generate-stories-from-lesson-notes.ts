@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -46,7 +45,7 @@ const textGenerationPrompt = aiCreative.definePrompt({
   output: { schema: GenerateStoriesOutputSchema.omit({ slides: true }).extend({
     slides: z.array(StorySlideSchema.omit({ imageDataUri: true }))
   }) },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are a creative story writer who converts educational lesson notes into engaging, illustrated stories for children, presented as a series of slides.
 
 Your task is to:

@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to translate text.
@@ -32,7 +31,7 @@ const prompt = aiCreative.definePrompt({
   name: 'translateTextPrompt',
   input: { schema: TranslateTextInputSchema },
   output: { schema: TranslateTextOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an expert multilingual translator.
 Your task is to translate the given text into the specified target language accurately.
 

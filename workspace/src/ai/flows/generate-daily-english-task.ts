@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to generate a daily English task.
@@ -33,7 +32,7 @@ const prompt = aiCreative.definePrompt({
   name: 'generateDailyEnglishTaskPrompt',
   input: { schema: GenerateDailyEnglishTaskInputSchema },
   output: { schema: GenerateDailyEnglishTaskOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an English language teacher creating a daily vocabulary and pronunciation exercise.
 Your task is to generate an English word or sentence for a student to practice. The difficulty should be based on the provided level.
 

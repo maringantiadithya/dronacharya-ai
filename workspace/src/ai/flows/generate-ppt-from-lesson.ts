@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview A lesson to presentation AI agent.
@@ -51,7 +50,7 @@ const textGenerationPrompt = aiCreative.definePrompt({
   output: { schema: GeneratePptOutputSchema.pick({ slides: true }).extend({
     slides: z.array(SlideSchema.omit({ imageDataUri: true }))
   }) },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are a curriculum designer who creates engaging presentations for children.
 
   Your task is to create a presentation based on the provided lesson context, tailored to the specified age group and number of slides.

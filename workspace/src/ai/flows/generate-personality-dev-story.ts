@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -47,7 +46,7 @@ const textGenerationPrompt = aiCreative.definePrompt({
   output: { schema: GeneratePersonalityDevStoryOutputSchema.omit({ slides: true }).extend({
     slides: z.array(StorySlideSchema.omit({ imageDataUri: true }))
   }) },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are a skilled storyteller who creates short, impactful stories for children that teach important life values and personality traits.
 
 Your task is to:

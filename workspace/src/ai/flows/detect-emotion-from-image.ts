@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to detect emotion from an image.
@@ -8,7 +7,7 @@
  * - DetectEmotionOutput - The return type for the function.
  */
 
-import { aiCreative } from '@/ai/genkit';
+import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const DetectEmotionInputSchema = z.object({
@@ -34,11 +33,11 @@ export async function detectEmotionFromImage(
   return detectEmotionFlow(input);
 }
 
-const prompt = aiCreative.definePrompt({
+const prompt = ai.definePrompt({
   name: 'detectEmotionPrompt',
   input: { schema: DetectEmotionInputSchema },
   output: { schema: DetectEmotionOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an expert in analyzing facial expressions to determine a person's emotional state for an educational context.
 Analyze the provided image and determine the most likely emotion.
 The possible emotions are: angry, disgusted, fearful, happy, neutral, sad, surprised, bored, focused, tired.
@@ -49,7 +48,7 @@ Image to analyze:
 `,
 });
 
-const detectEmotionFlow = aiCreative.defineFlow(
+const detectEmotionFlow = ai.defineFlow(
   {
     name: 'detectEmotionFlow',
     inputSchema: DetectEmotionInputSchema,

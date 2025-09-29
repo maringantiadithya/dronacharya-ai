@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview An AI agent to generate a full lesson with images from a topic.
@@ -46,7 +45,7 @@ const textGenerationPrompt = aiCreative.definePrompt({
   output: { schema: GenerateLessonOutputSchema.omit({ slides: true }).extend({
     slides: z.array(LessonSlideSchema.omit({ imageDataUri: true }))
   }) },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash-preview',
   prompt: `You are an expert curriculum designer who creates engaging, age-appropriate lessons for students.
 Your task is to generate a complete lesson based on a given topic, subject, and age group.
 The lesson should include an overall title, a brief description, a few relevant tags, and a series of slides.
