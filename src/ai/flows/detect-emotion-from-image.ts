@@ -37,7 +37,7 @@ const prompt = ai.definePrompt({
   name: 'detectEmotionPrompt',
   input: { schema: DetectEmotionInputSchema },
   output: { schema: DetectEmotionOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash',
   prompt: `You are an expert in analyzing facial expressions to determine a person's emotional state for an educational context.
 Analyze the provided image and determine the most likely emotion.
 The possible emotions are: angry, disgusted, fearful, happy, neutral, sad, surprised, bored, focused, tired.

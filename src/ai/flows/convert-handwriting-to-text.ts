@@ -32,7 +32,7 @@ const prompt = ai.definePrompt({
   name: 'convertHandwritingToTextPrompt',
   input: {schema: ConvertHandwritingToTextInputSchema},
   output: {schema: ConvertHandwritingToTextOutputSchema},
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash',
   prompt: `You are a highly advanced Optical Character Recognition (OCR) expert, specializing in transcribing handwritten text from images, particularly from whiteboards.
 
 Your task is to analyze the provided image and accurately convert all legible handwriting into plain text.

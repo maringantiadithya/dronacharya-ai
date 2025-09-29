@@ -43,7 +43,7 @@ const prompt = ai.definePrompt({
   name: 'analyzeWhiteboardForMistakesPrompt',
   input: { schema: AnalyzeWhiteboardForMistakesInputSchema },
   output: { schema: AnalyzeWhiteboardForMistakesOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash',
   prompt: `You are an expert proofreader and teaching assistant.
 You will receive text content from a whiteboard that a teacher has written. Your task is to meticulously analyze it for any errors (e.g., math calculation errors, spelling mistakes, grammatical errors, factual inaccuracies).
 

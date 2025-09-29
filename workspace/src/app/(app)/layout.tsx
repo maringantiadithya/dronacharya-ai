@@ -2,24 +2,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import {
-  BookText,
-  ClipboardPen,
-  Code,
-  Users,
-  LayoutGrid,
-  Lightbulb,
-  CheckSquare,
-  FileCheck,
-  GraduationCap,
-  Presentation,
-  Library,
-  PlusSquare,
-  Info,
-  LogOut,
-  Mic,
-  Smile,
-} from 'lucide-react';
+import { BookText, ClipboardPen, Code, Users, LayoutGrid, Lightbulb, CheckSquare, FileCheck, GraduationCap, Presentation, Library, PlusSquare, Info, LogOut, Mic, Smile } from 'lucide-react';
 import {
   SidebarProvider,
   Sidebar,

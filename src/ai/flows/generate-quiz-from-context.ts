@@ -43,7 +43,7 @@ const prompt = ai.definePrompt({
   name: 'generateQuizFromContextPrompt',
   input: { schema: GenerateQuizFromContextInputSchema },
   output: { schema: GenerateQuizFromContextOutputSchema },
-  model: 'googleai/gemini-1.5-flash-latest',
+  model: 'googleai/gemini-2.5-flash',
   prompt: `You are an expert educator creating an engaging quiz to re-engage students who seem bored.
 Based on the provided lesson context, generate a fun, multiple-choice quiz.
 The questions should be attention-grabbing and directly related to the core concepts of the lesson.
