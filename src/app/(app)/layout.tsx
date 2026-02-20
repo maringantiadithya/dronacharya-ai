@@ -69,7 +69,6 @@ function AppSidebar() {
           {menuItems.map((item) => (
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
-                href={item.href}
                 asChild
                 isActive={pathname.startsWith(item.href)}
                 tooltip={{ children: item.label }}

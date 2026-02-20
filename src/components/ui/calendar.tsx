@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker } from "react-day-picker"
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react"
+import { DayPicker, type ChevronProps } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
@@ -54,12 +54,23 @@ function Calendar({
         ...classNames,
       }}
       components={{
-        IconLeft: ({ className, ...props }) => (
-          <ChevronLeft className={cn("h-4 w-4", className)} {...props} />
-        ),
-        IconRight: ({ className, ...props }) => (
-          <ChevronRight className={cn("h-4 w-4", className)} {...props} />
-        ),
+        Chevron: ({ className, orientation, size = 24 }: ChevronProps) => {
+          const baseClassName = cn("h-4 w-4", className)
+
+          if (orientation === "left") {
+            return <ChevronLeft className={baseClassName} size={size} />
+          }
+
+          if (orientation === "right") {
+            return <ChevronRight className={baseClassName} size={size} />
+          }
+
+          if (orientation === "up") {
+            return <ChevronUp className={baseClassName} size={size} />
+          }
+
+          return <ChevronDown className={baseClassName} size={size} />
+        },
       }}
       {...props}
     />
